@@ -11,9 +11,9 @@ from PIL import Image
 import numpy as np
 import cv2
 import torch
-from utils.face_extractor import FaceExtractor
-from utils.metrics import full_report, format_report
-from utils.image_utils import pil_to_numpy, numpy_to_pil
+from pixvault.face import FaceExtractor
+from pixvault.metrics import full_report, format_report
+from pixvault.imaging import pil_to_numpy, numpy_to_pil
 
 
 def create_face_blend_mask(box: list, image_shape: tuple, feather: int = 25) -> np.ndarray:

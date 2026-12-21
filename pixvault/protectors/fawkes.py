@@ -9,9 +9,9 @@ import numpy as np
 from PIL import Image
 import cv2
 
-from protectors.base import BaseProtector
-from utils.image_utils import tensor_to_numpy, numpy_to_pil, pil_to_numpy
-from utils.eot import EOT
+from pixvault.protectors.base import BaseProtector
+from pixvault.imaging import tensor_to_numpy, numpy_to_pil, pil_to_numpy
+from pixvault.eot import EOT
 
 
 class FawkesProtector(BaseProtector):

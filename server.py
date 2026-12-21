@@ -37,27 +37,27 @@ STRENGTH_PRESETS = {
 def _load_protector(name: str):
     n = name.lower().replace("-","_").replace(" ","_")
     if n == "fawkes":
-        from protectors.fawkes import FawkesProtector; return FawkesProtector
+        from pixvault.protectors.fawkes import FawkesProtector; return FawkesProtector
     elif n in ("lowkey","low_key"):
-        from protectors.lowkey import LowKeyProtector; return LowKeyProtector
+        from pixvault.protectors.lowkey import LowKeyProtector; return LowKeyProtector
     elif n in ("amt_gan","amtgan","amt-gan"):
-        from protectors.amt_gan import AMTGANProtector; return AMTGANProtector
+        from pixvault.protectors.amt_gan import AMTGANProtector; return AMTGANProtector
     elif n == "ulixes":
-        from protectors.ulixes import UlixesProtector; return UlixesProtector
+        from pixvault.protectors.ulixes import UlixesProtector; return UlixesProtector
     elif n == "combined":
-        from protectors.combined import CombinedProtector; return CombinedProtector
+        from pixvault.protectors.combined import CombinedProtector; return CombinedProtector
     raise ValueError(f"Unknown method: {name}")
 
 def _apply_patches():
     try:
         import torch, torch.nn.functional as _F, numpy as _np
-        from protectors.fawkes   import FawkesProtector
-        from protectors.lowkey   import LowKeyProtector
-        from protectors.amt_gan  import AMTGANProtector
-        from protectors.ulixes   import UlixesProtector
-        from protectors.combined import CombinedProtector
-        from protectors.base     import BaseProtector as _Base
-        from utils.image_utils   import numpy_to_pil as _n2p, pil_to_numpy as _p2n
+        from pixvault.protectors.fawkes   import FawkesProtector
+        from pixvault.protectors.lowkey   import LowKeyProtector
+        from pixvault.protectors.amt_gan  import AMTGANProtector
+        from pixvault.protectors.ulixes   import UlixesProtector
+        from pixvault.protectors.combined import CombinedProtector
+        from pixvault.protectors.base     import BaseProtector as _Base
+        from pixvault.imaging   import numpy_to_pil as _n2p, pil_to_numpy as _p2n
         import cv2 as _cv2
 
         def _fawkes_strong(self, face_crop, aligned_tensor):
@@ -907,7 +907,7 @@ async def protect(
     try:
         is_comb = "combined" in method.lower()
         if is_comb:
-            from protectors.combined import format_combined_report
+            from pixvault.protectors.combined import format_combined_report
             protector = ProtClass(device="cpu", epsilon_scale=preset["epsilon"]/0.03, steps_scale=preset["steps"]/30)
             prot_pil, report, stage_reports = protector.protect_with_stage_metrics(pil)
             report_text = format_combined_report(report, stage_reports)
@@ -915,7 +915,7 @@ async def protect(
             try:    protector = ProtClass(device="cpu", epsilon=preset["epsilon"], steps=preset["steps"])
             except TypeError: protector = ProtClass(device="cpu")
             prot_pil, report = protector.protect(pil)
-            from utils.metrics import format_report
+            from pixvault.metrics import format_report
             report_text = format_report(report)
     except Exception as e:
         raise HTTPException(500, f"Protection failed: {e}")
@@ -924,7 +924,7 @@ async def protect(
     out_path = str(OUTPUT_DIR / f"protected_{safe}.png")
     hash_info = {}
     if add_hash:
-        from hash_protection.hasher import save_with_hash
+        from pixvault.hashing import save_with_hash
         hr = save_with_hash(prot_pil, out_path, method=method)
         out_path = hr["saved_to"]; hash_info = {"hash": hr["pixel_hash"], "hash_file": hr["hash_file"]}
     else:
@@ -962,7 +962,7 @@ async def verify(
             try:    expected = json.loads(hdata).get("pixel_hash_sha256")
             except: expected = hdata.decode(errors="ignore").strip()
 
-        from hash_protection.hasher import verify_image_hash, format_verification_result
+        from pixvault.hashing import verify_image_hash, format_verification_result
         result  = verify_image_hash(str(tmp), expected)
         verdict = format_verification_result(result)
         return {"match": result.get("match"), "verdict": verdict, "details": result}
@@ -980,7 +980,7 @@ async def compare(original: UploadFile = File(...), protected: UploadFile = File
     if orig.shape[:2] != np.array(prot_pil).shape[:2]:
         prot_pil = prot_pil.resize((orig.shape[1], orig.shape[0]))
     prot = np.array(prot_pil)
-    from utils.metrics import compute_ssim, compute_psnr, compute_l2_perturbation
+    from pixvault.metrics import compute_ssim, compute_psnr, compute_l2_perturbation
     diff = np.clip(np.abs(orig.astype(np.int16)-prot.astype(np.int16))*10,0,255).astype(np.uint8)
     buf = io.BytesIO(); Image.fromarray(diff).save(buf, format="PNG")
     return {"ssim": compute_ssim(orig,prot), "psnr": compute_psnr(orig,prot),
@@ -1026,7 +1026,7 @@ def _generate_receipt(orig: np.ndarray, prot: np.ndarray, threshold: int, method
     mean_diff  = float(diff_max[changed_mask].mean()) if changed_px > 0 else 0.0
     max_diff   = int(diff_max.max())
 
-    from utils.metrics import compute_ssim, compute_psnr
+    from pixvault.metrics import compute_ssim, compute_psnr
     ssim_val = compute_ssim(orig, prot)
     psnr_val = compute_psnr(orig, prot)
 

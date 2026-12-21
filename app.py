@@ -26,13 +26,13 @@ _configure_console_encoding()
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from protectors.fawkes   import FawkesProtector
-from protectors.lowkey   import LowKeyProtector
-from protectors.amt_gan  import AMTGANProtector
-from protectors.ulixes   import UlixesProtector
-from protectors.combined import CombinedProtector, format_combined_report
-from hash_protection.hasher import save_with_hash, verify_image_hash, format_verification_result, compute_image_hash
-from utils.metrics import format_report
+from pixvault.protectors.fawkes   import FawkesProtector
+from pixvault.protectors.lowkey   import LowKeyProtector
+from pixvault.protectors.amt_gan  import AMTGANProtector
+from pixvault.protectors.ulixes   import UlixesProtector
+from pixvault.protectors.combined import CombinedProtector, format_combined_report
+from pixvault.hashing import save_with_hash, verify_image_hash, format_verification_result, compute_image_hash
+from pixvault.metrics import format_report
 
 OUTPUT_DIR = Path("images")
 OUTPUT_DIR.mkdir(exist_ok=True)
@@ -99,7 +99,7 @@ def _apply_strength_patches():
       Combined: per-stage epsilon 0.018 → 0.035, steps 25–30 → 40–50
     """
     import torch, torch.nn.functional as _F, numpy as _np
-    from utils.image_utils import numpy_to_pil as _n2p, pil_to_numpy as _p2n
+    from pixvault.imaging import numpy_to_pil as _n2p, pil_to_numpy as _p2n
     import cv2 as _cv2
 
     # ─── Fawkes: MI-FGSM + antipodal target + early exit ──────────────────────
@@ -149,7 +149,7 @@ def _apply_strength_patches():
     LowKeyProtector.__init__.__defaults__ = ("cpu", 0.03, 30, 0.003, 2, 0.4, 6)
 
     # ─── CombinedProtector: stronger per-stage epsilon ────────────────────────
-    from protectors.base import BaseProtector as _Base
+    from pixvault.protectors.base import BaseProtector as _Base
 
     def _combined_strong_init(self, device="cpu", epsilon_scale=1.0,
                                steps_scale=1.0, verbose=True):
@@ -297,7 +297,7 @@ def compare_images(orig_arr, prot_arr):
         from PIL import Image as PI
         prot = np.array(PI.fromarray(prot).resize((orig.shape[1], orig.shape[0])))
     diff = np.clip(np.abs(orig.astype(np.int16)-prot.astype(np.int16))*10,0,255).astype(np.uint8)
-    from utils.metrics import compute_ssim, compute_psnr, compute_l2_perturbation
+    from pixvault.metrics import compute_ssim, compute_psnr, compute_l2_perturbation
     summary = (
         f"[ IMAGE COMPARISON REPORT ]\n"
         f"{'─'*40}\n"
@@ -386,7 +386,7 @@ def run_threshold_analysis(orig_arr, prot_arr, threshold):
 
         # ── Detect face box and restrict dots to face area ────────────────────
         try:
-            from utils.face_extractor import FaceExtractor
+            from pixvault.face import FaceExtractor
             _fe = FaceExtractor(device="cpu")
             orig_pil_detect = Image.fromarray(orig)
             _, face_box, _ = _fe.detect_face_with_box(orig_pil_detect)
@@ -539,7 +539,7 @@ def generate_receipt(orig_arr, prot_arr, threshold, method_label):
     mean_diff = float(diff_max[changed_mask].mean()) if changed_px > 0 else 0.0
     max_diff  = int(diff_max.max())
 
-    from utils.metrics import compute_ssim, compute_psnr
+    from pixvault.metrics import compute_ssim, compute_psnr
     ssim_val = compute_ssim(orig, prot)
     psnr_val = compute_psnr(orig, prot)
 
@@ -553,7 +553,7 @@ def generate_receipt(orig_arr, prot_arr, threshold, method_label):
 
         # Restrict to face region using MTCNN (same as main dot-map)
         try:
-            from utils.face_extractor import FaceExtractor
+            from pixvault.face import FaceExtractor
             _fe2 = FaceExtractor(device="cpu")
             _, face_box2, _ = _fe2.detect_face_with_box(Image.fromarray(orig))
             if face_box2 is not None:

@@ -25,7 +25,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hash_protection.hasher import verify_image_hash, format_verification_result, compute_image_hash
+from pixvault.hashing import verify_image_hash, format_verification_result, compute_image_hash
 from PIL import Image
 
 

@@ -7,13 +7,13 @@ import numpy as np
 from PIL import Image
 import cv2
 
-from protectors.base import BaseProtector, create_face_blend_mask
-from protectors.fawkes import FawkesProtector
-from protectors.lowkey import LowKeyProtector
-from protectors.amt_gan import AMTGANProtector
-from protectors.ulixes import UlixesProtector
-from utils.image_utils import pil_to_numpy, numpy_to_pil
-from utils.metrics import full_report
+from pixvault.protectors.base import BaseProtector, create_face_blend_mask
+from pixvault.protectors.fawkes import FawkesProtector
+from pixvault.protectors.lowkey import LowKeyProtector
+from pixvault.protectors.amt_gan import AMTGANProtector
+from pixvault.protectors.ulixes import UlixesProtector
+from pixvault.imaging import pil_to_numpy, numpy_to_pil
+from pixvault.metrics import full_report
 
 
 class CombinedProtector(BaseProtector):

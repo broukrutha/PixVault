@@ -42,7 +42,7 @@ def test_hash_system():
     print("\n[Test 1] Hash System")
     print("-" * 40)
 
-    from hash_protection.hasher import (
+    from pixvault.hashing import (
         compute_image_hash,
         save_with_hash,
         verify_image_hash,
@@ -84,13 +84,13 @@ def test_imports():
     print("-" * 40)
 
     tests = [
-        ("protectors.fawkes", "FawkesProtector"),
-        ("protectors.lowkey", "LowKeyProtector"),
-        ("protectors.amt_gan", "AMTGANProtector"),
-        ("protectors.ulixes", "UlixesProtector"),
-        ("utils.face_extractor", "FaceExtractor"),
-        ("utils.metrics", "full_report"),
-        ("hash_protection.hasher", "compute_image_hash"),
+        ("pixvault.protectors.fawkes", "FawkesProtector"),
+        ("pixvault.protectors.lowkey", "LowKeyProtector"),
+        ("pixvault.protectors.amt_gan", "AMTGANProtector"),
+        ("pixvault.protectors.ulixes", "UlixesProtector"),
+        ("pixvault.face", "FaceExtractor"),
+        ("pixvault.metrics", "full_report"),
+        ("pixvault.hashing", "compute_image_hash"),
     ]
 
     for module, cls in tests:
@@ -108,7 +108,7 @@ def test_metrics():
     """Test metric computation."""
     print("\n[Test 3] Metrics")
     print("-" * 40)
-    from utils.metrics import compute_ssim, compute_psnr, full_report
+    from pixvault.metrics import compute_ssim, compute_psnr, full_report
 
     orig = np.random.randint(0, 255, (256, 256, 3), dtype=np.uint8)
     prot = np.clip(orig.astype(np.int32) + np.random.randint(-10, 10, orig.shape), 0, 255).astype(np.uint8)
