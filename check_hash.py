@@ -1,78 +1,49 @@
 """
-check_hash.py
--------------
-Command-line tool to verify if an image has been deepfaked.
+check_hash.py: verify an image against its SHA-256 seal.
 
-Usage:
-  python check_hash.py --image path/to/image.jpg
-  python check_hash.py --image path/to/image.jpg --hash path/to/image.jpg.sha256
-  python check_hash.py --image img.jpg --raw-hash abc123...
+    python check_hash.py --image protected.png
+    python check_hash.py --image protected.png --hash protected.png.sha256
+    python check_hash.py --image protected.png --raw-hash 3f1a...
+    python check_hash.py --image protected.png --print-hash
 
-Examples:
-  # Auto-detect hash from sidecar file:
-  python check_hash.py --image output/protected_fawkes.jpg
-
-  # Provide hash file explicitly:
-  python check_hash.py --image image.jpg --hash image.jpg.sha256
-
-  # Provide hash string directly:
-  python check_hash.py --image image.jpg --raw-hash a3f1...
+Exit codes: 0 unchanged, 1 modified (or invalid signature), 2 no reference.
+This is a thin wrapper around ``python -m pixvault verify``.
 """
 
+from __future__ import annotations
+
 import argparse
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from pixvault.hashing import verify_image_hash, format_verification_result, compute_image_hash
-from PIL import Image
+from pixvault.cli import main as pixvault_main  # noqa: E402
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="FaceProtect Hash Checker — Detect deepfakes via SHA-256 hash verification"
-    )
-    parser.add_argument("--image", required=True, help="Path to the image to verify")
-    parser.add_argument("--hash", default=None, help="Path to the .sha256 sidecar file")
-    parser.add_argument("--raw-hash", default=None, help="Expected SHA-256 hash string (64 hex chars)")
-    parser.add_argument("--print-hash", action="store_true", help="Just print the current image hash")
-
-    args = parser.parse_args()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check whether an image still matches its SHA-256 seal.")
+    parser.add_argument("--image", required=True, help="image to verify")
+    parser.add_argument("--hash", default=None, help="seal file (.sha256); default <image>.sha256")
+    parser.add_argument("--raw-hash", default=None, help="expected 64-hex-digit pixel hash")
+    parser.add_argument("--print-hash", action="store_true", help="only print the image's pixel hash")
+    parser.add_argument("--key-env", default=None, help="env var holding the seal signing key")
+    args = parser.parse_args(argv)
 
     if not os.path.exists(args.image):
-        print(f"❌ Image not found: {args.image}")
-        sys.exit(1)
-
-    # Just print hash mode
+        print(f"Image not found: {args.image}", file=sys.stderr)
+        return 2
     if args.print_hash:
-        pil_img = Image.open(args.image)
-        hash_val = compute_image_hash(pil_img)
-        print(f"SHA-256 pixel hash of '{args.image}':")
-        print(hash_val)
-        sys.exit(0)
-
-    # Load expected hash from file if provided
-    expected_hash = args.raw_hash
-    if args.hash and expected_hash is None:
-        import json
-        with open(args.hash) as f:
-            data = json.load(f)
-        expected_hash = data.get("pixel_hash_sha256")
-        print(f"  Loaded hash from: {args.hash}")
-
-    # Run verification
-    result = verify_image_hash(args.image, expected_hash)
-    print("\n" + format_verification_result(result))
-
-    # Exit code: 0 = authentic, 1 = modified/deepfaked, 2 = unknown
-    if result["match"]:
-        sys.exit(0)
-    elif result["original_hash"] is None:
-        sys.exit(2)
-    else:
-        sys.exit(1)
+        return pixvault_main(["hash", args.image])
+    forwarded = ["verify", args.image]
+    if args.raw_hash:
+        forwarded += ["--hash", args.raw_hash]
+    elif args.hash:
+        forwarded += ["--seal", args.hash]
+    if args.key_env:
+        forwarded += ["--key-env", args.key_env]
+    return pixvault_main(forwarded)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
