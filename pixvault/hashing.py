@@ -141,9 +141,7 @@ class Seal:
         data = asdict(self)
         if not data["extra"]:
             data.pop("extra")
-        data["instructions"] = (
-            "Keep this file. Verify with: python check_hash.py --image <image> --hash <this file>"
-        )
+        data["instructions"] = "Keep this file. Verify with: python check_hash.py --image <image> --hash <this file>"
         return data
 
     def to_json(self) -> str:
@@ -202,9 +200,7 @@ def seal_image(
     )
     if key:
         seal.sign(key)
-    embedded = json.dumps(
-        {k: v for k, v in seal.to_dict().items() if k != "instructions"}, ensure_ascii=False
-    )
+    embedded = json.dumps({k: v for k, v in seal.to_dict().items() if k != "instructions"}, ensure_ascii=False)
     png = encode_png(rgb, text={SEAL_TEXT_KEY: embedded})
     seal.file_sha256 = compute_bytes_hash(png)
     return png, seal
@@ -314,8 +310,7 @@ def verify_image(
 
     if seal is None:
         result["verdict"] = (
-            "UNKNOWN: no reference hash found. Provide the .sha256 seal saved when "
-            "the image was protected."
+            "UNKNOWN: no reference hash found. Provide the .sha256 seal saved when the image was protected."
         )
         return result
 
@@ -329,8 +324,7 @@ def verify_image(
             result["signature_valid"] = seal.signature_valid(key)
             if not result["signature_valid"]:
                 result["warnings"].append(
-                    "The seal's signature is INVALID: the seal was not made with this key "
-                    "or was edited."
+                    "The seal's signature is INVALID: the seal was not made with this key or was edited."
                 )
     elif key is not None:
         result["warnings"].append("A seal key was given, but this seal is not signed.")
@@ -353,9 +347,7 @@ def verify_image_hash(
     image_path: str | Path, expected_hash: str | None = None, key: bytes | None = None
 ) -> dict[str, Any]:
     """Backward-compatible wrapper: looks for ``<image>.sha256`` next to the image."""
-    return verify_image(
-        image_path, expected=expected_hash, key=key, sidecar_path=Path(str(image_path) + ".sha256")
-    )
+    return verify_image(image_path, expected=expected_hash, key=key, sidecar_path=Path(str(image_path) + ".sha256"))
 
 
 def format_verification_result(result: dict[str, Any]) -> str:

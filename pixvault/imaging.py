@@ -77,8 +77,7 @@ def load_image(
                 raise ImageLoadError("Image has no pixels.")
             if width * height > max_pixels:
                 raise ImageLoadError(
-                    f"Image is {width}x{height} ({width * height} pixels); "
-                    f"the limit is {max_pixels} pixels."
+                    f"Image is {width}x{height} ({width * height} pixels); the limit is {max_pixels} pixels."
                 )
             img.load()
             img = ImageOps.exif_transpose(img)

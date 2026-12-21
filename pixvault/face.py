@@ -137,7 +137,7 @@ class MTCNNDetector:
                 prob=float(prob),
                 landmarks=None if pts is None else np.asarray(pts, dtype=np.float32),
             )
-            for box, prob, pts in zip(boxes, probs, points)
+            for box, prob, pts in zip(boxes, probs, points, strict=True)
             if prob is not None
         ]
         return sorted(faces, key=lambda f: (f.prob, f.area), reverse=True)
@@ -236,16 +236,13 @@ class FaceExtractor:
     # embeddings --------------------------------------------------------------
     def embed_crop_tensor(self, crops01: Any) -> Any:
         """Differentiable: (N,3,H,W) crops in [0,1] -> (N,D) unit embeddings."""
-        import torch
         import torch.nn.functional as F
 
         if crops01.dim() == 3:
             crops01 = crops01.unsqueeze(0)
         size = (self.image_size, self.image_size)
         if tuple(crops01.shape[-2:]) != size:
-            crops01 = F.interpolate(
-                crops01, size=size, mode="bilinear", align_corners=False, antialias=True
-            )
+            crops01 = F.interpolate(crops01, size=size, mode="bilinear", align_corners=False, antialias=True)
         return self.embed_aligned(crops01.clamp(0.0, 1.0))
 
     def embed_aligned(self, aligned01: Any) -> Any:
@@ -260,9 +257,7 @@ class FaceExtractor:
         import torch
 
         region = self.region(face, image.width, image.height)
-        crop = image.convert("RGB").crop(region).resize(
-            (self.image_size, self.image_size), Image.BILINEAR
-        )
+        crop = image.convert("RGB").crop(region).resize((self.image_size, self.image_size), Image.BILINEAR)
         x = torch.from_numpy(np.asarray(crop, dtype=np.float32) / 255.0).permute(2, 0, 1)
         with torch.no_grad():
             emb = self.embed_aligned(x.unsqueeze(0).to(self.device))

@@ -77,9 +77,7 @@ class CombinedProtector(BaseProtector):
     def loss(self, x_adv: torch.Tensor, ctx: AttackContext) -> torch.Tensor:  # pragma: no cover
         raise NotImplementedError("CombinedProtector delegates to its stages")
 
-    def perturb_crop(
-        self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext
-    ) -> torch.Tensor:
+    def perturb_crop(self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext) -> torch.Tensor:
         current = x_init
         for label, stage in self.pipeline:
             stage_ctx = AttackContext(

@@ -213,9 +213,9 @@ class EOT:
         tx = self._uniform(n, -cfg.translate_frac, cfg.translate_frac) * 2
         ty = self._uniform(n, -cfg.translate_frac, cfg.translate_frac) * 2
         cos, sin = torch.cos(angle) / scale, torch.sin(angle) / scale
-        theta = torch.stack(
-            [torch.stack([cos * flip, -sin, tx], 1), torch.stack([sin * flip, cos, ty], 1)], 1
-        ).to(dev, dtype)
+        theta = torch.stack([torch.stack([cos * flip, -sin, tx], 1), torch.stack([sin * flip, cos, ty], 1)], 1).to(
+            dev, dtype
+        )
         if cfg.include_identity:
             theta[0] = torch.tensor([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=dtype, device=dev)
         grid = F.affine_grid(theta, list(x.shape), align_corners=False)
@@ -263,9 +263,7 @@ class EOT:
         return x.clamp(0.0, 1.0)
 
 
-def expected_cosine(
-    embed: object, x01: torch.Tensor, reference: torch.Tensor, eot: EOT | None
-) -> torch.Tensor:
+def expected_cosine(embed: object, x01: torch.Tensor, reference: torch.Tensor, eot: EOT | None) -> torch.Tensor:
     """Per-sample cosine similarity between embeddings of EOT samples and ``reference``.
 
     ``embed`` maps (N,3,S,S) in [0,1] to (N,D) unit embeddings. Returns shape (N,).

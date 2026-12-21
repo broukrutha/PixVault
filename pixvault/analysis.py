@@ -123,7 +123,10 @@ def annotate_dot_map(dots: np.ndarray, stats: dict[str, Any]) -> np.ndarray:
     size = max(12, img.width // 45)
     font = _font(size)
     lines = [
-        (f"threshold {stats['threshold']} | changed {stats['changed']:,} px ({stats['pct_changed']:.2f}%)", (255, 255, 255)),
+        (
+            f"threshold {stats['threshold']} | changed {stats['changed']:,} px ({stats['pct_changed']:.2f}%)",
+            (255, 255, 255),
+        ),
         (f"RED   = protected pixel brighter ({stats['brighter']:,})", RED),
         (f"GREEN = protected pixel darker ({stats['darker']:,})", GREEN),
     ]
@@ -235,7 +238,12 @@ def render_receipt(
         ("Changed pixels", f"{stats['changed']:,}", "PSNR", psnr),
         ("Changed share", f"{stats['pct_changed']:.3f}%", "Max change", f"{stats['max_diff']}/255"),
         ("Brighter (red)", f"{stats['brighter']:,}", "Mean change", f"{stats['mean_diff']}"),
-        ("Darker (green)", f"{stats['darker']:,}", "R/G/B mean", f"{stats['r_mean']}/{stats['g_mean']}/{stats['b_mean']}"),
+        (
+            "Darker (green)",
+            f"{stats['darker']:,}",
+            "R/G/B mean",
+            f"{stats['r_mean']}/{stats['g_mean']}/{stats['b_mean']}",
+        ),
     ]
     for k1, v1, k2, v2 in rows:
         draw.text((24, y), f"{k1}:", font=f_body, fill=dim)
@@ -250,7 +258,9 @@ def render_receipt(
     draw.rectangle([24, y, 24 + bar_w, y + 18], outline=dim)
     if filled:
         draw.rectangle([24, y, 24 + filled, y + 18], fill=(70, 110, 0))
-    draw.text((30, y + 2), f"{stats['pct_changed']:.2f}% of pixels changed by more than the threshold", font=f_body, fill=fg)
+    draw.text(
+        (30, y + 2), f"{stats['pct_changed']:.2f}% of pixels changed by more than the threshold", font=f_body, fill=fg
+    )
     y += 36
 
     draw.text((24, y), "INTERPRETATION", font=f_head, fill=accent)

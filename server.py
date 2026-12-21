@@ -18,7 +18,6 @@ from __future__ import annotations
 import base64
 import json
 import logging
-import math
 import re
 import threading
 import uuid
@@ -36,6 +35,7 @@ from pixvault.analysis import amplified_diff, diff_stats, render_receipt
 from pixvault.config import load_settings, seal_key_from_env
 from pixvault.hashing import format_verification_result, parse_seal_or_hash, seal_image, verify_image
 from pixvault.imaging import ImageLoadError, encode_png, load_image, pil_to_numpy
+from pixvault.metrics import json_safe
 from pixvault.service import normalize_method, normalize_strength, protect_image
 
 logger = logging.getLogger("pixvault.server")
@@ -52,17 +52,6 @@ if SETTINGS.cors_origins:
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-
-
-def _json_safe(value: Any) -> Any:
-    """Replace NaN/inf (not valid JSON) with None, recursively."""
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    if isinstance(value, dict):
-        return {k: _json_safe(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_json_safe(v) for v in value]
-    return value
 
 
 async def _read_upload(upload: UploadFile | None, field: str) -> bytes:
@@ -82,6 +71,13 @@ async def _read_image(upload: UploadFile | None, field: str):
         return load_image(data, settings=SETTINGS)
     except ImageLoadError as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+def get_extractor():
+    """The shared face model (loaded once). Tests replace this with a stub."""
+    from pixvault.face import get_default_extractor
+
+    return get_default_extractor(SETTINGS.device)
 
 
 def _b64_png(img) -> str:
@@ -117,7 +113,7 @@ async def protect(
 
     def job():
         with _JOBS:
-            return protect_image(pil, method_key, strength_key, device=SETTINGS.device)
+            return protect_image(pil, method_key, strength_key, device=SETTINGS.device, extractor=get_extractor())
 
     try:
         result = await run_in_threadpool(job)
@@ -154,7 +150,7 @@ async def protect(
         "result": pr["protection_accuracy"],
         "faces_protected": report.get("faces_protected", 0),
     }
-    return _json_safe(
+    return json_safe(
         {
             "status": "success",
             "method": method_key,
@@ -189,7 +185,7 @@ async def verify(
 
     result = await run_in_threadpool(verify_image, data, expected, seal_key_from_env())
     result["image_path"] = Path(file.filename or "upload").name
-    return _json_safe({"match": result["match"], "verdict": format_verification_result(result), "details": result})
+    return json_safe({"match": result["match"], "verdict": format_verification_result(result), "details": result})
 
 
 # ── analysis ──────────────────────────────────────────────────────────────────
@@ -201,7 +197,7 @@ async def compare(original: UploadFile = File(...), protected: UploadFile = File
     from PIL import Image
 
     diff = Image.fromarray(amplified_diff(orig, prot))
-    return _json_safe(
+    return json_safe(
         {
             "ssim": stats["ssim"],
             "psnr": stats["psnr"],
@@ -221,7 +217,7 @@ async def threshold(
         raise HTTPException(400, "threshold must be between 0 and 255")
     orig = pil_to_numpy(await _read_image(original, "original"))
     prot = pil_to_numpy(await _read_image(protected, "protected"))
-    return _json_safe(await run_in_threadpool(diff_stats, orig, prot, threshold))
+    return json_safe(await run_in_threadpool(diff_stats, orig, prot, threshold))
 
 
 @app.post("/analysis/receipt")

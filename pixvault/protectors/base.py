@@ -144,9 +144,7 @@ class BaseProtector(ABC):
         return (emb * ref).sum(dim=1) / (ref.norm(dim=1) + 1e-12)
 
     # ── the attack on one crop ───────────────────────────────────────────────
-    def perturb_crop(
-        self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext
-    ) -> torch.Tensor:
+    def perturb_crop(self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext) -> torch.Tensor:
         """Return the protected crop; ``|result - x_orig| <= epsilon``."""
         self.prepare(x_orig, ctx)
         h, w = x_orig.shape[-2:]

@@ -28,8 +28,8 @@ def _configure_console_encoding() -> None:
         if hasattr(stream, "reconfigure"):
             try:
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
+            except (OSError, ValueError):
+                continue  # some consoles cannot be reconfigured; keep their encoding
 
 
 _configure_console_encoding()
@@ -106,6 +106,11 @@ STRENGTH_PRESETS = {
 assert set(STRENGTH_PRESETS.values()) == set(STRENGTHS)
 
 
+def get_extractor():
+    """The shared face model (loaded once). Tests replace this with a stub."""
+    return get_default_extractor(SETTINGS.device)
+
+
 def _output_path(stem: str) -> Path:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     return OUTPUT_DIR / f"{stem}_{uuid.uuid4().hex[:10]}.png"
@@ -114,7 +119,7 @@ def _output_path(stem: str) -> Path:
 def _face_region(arr: np.ndarray) -> tuple[int, int, int, int] | None:
     """Box of the most confident face, padded by 15%, or None."""
     try:
-        extractor = get_default_extractor(SETTINGS.device)
+        extractor = get_extractor()
         img = numpy_to_pil(arr)
         faces = extractor.detect_faces(img)
         if not faces:
@@ -166,7 +171,9 @@ def protect_image(input_image, method_name, strength_name, add_hash):
     method = PROTECTORS[method_name]
     strength = STRENGTH_PRESETS[strength_name]
     try:
-        result = run_protection(numpy_to_pil(arr), method, strength, device=SETTINGS.device)
+        result = run_protection(
+            numpy_to_pil(arr), method, strength, device=SETTINGS.device, extractor=get_extractor()
+        )
     except Exception as exc:
         logger.exception("protection failed")
         return None, None, f"[ ERROR ] Protection failed: {exc}", ""

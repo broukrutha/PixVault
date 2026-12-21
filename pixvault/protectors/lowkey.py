@@ -57,14 +57,12 @@ class LowKeyProtector(BaseProtector):
     def loss(self, x_adv: torch.Tensor, ctx: AttackContext) -> torch.Tensor:
         smoothed = gaussian_blur(self.aligned(x_adv), self.smooth_sigma)
         total = x_adv.new_zeros(())
-        for model, anchor in zip(self.models, ctx.cache["anchors"]):
+        for model, anchor in zip(self.models, ctx.cache["anchors"], strict=True):
             total = total + self.cos_to(self.embed(x_adv, extractor=model), anchor).mean()
             total = total + self.cos_to(self.embed(smoothed, extractor=model), anchor).mean()
         return total / (2 * len(self.models))
 
-    def perturb_crop(
-        self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext
-    ) -> torch.Tensor:
+    def perturb_crop(self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext) -> torch.Tensor:
         if self.restarts == 1:
             return super().perturb_crop(x_orig, x_init, ctx)
         self.prepare(x_orig, ctx)

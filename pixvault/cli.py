@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,14 +28,10 @@ def _key(args: argparse.Namespace) -> bytes | None:
     return seal_key_from_env(args.key_env) if getattr(args, "key_env", None) else None
 
 
-def _json_default(value: Any) -> Any:
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    raise TypeError(f"not JSON serialisable: {type(value).__name__}")
-
-
 def _dump_json(data: Any, path: str) -> None:
-    text = json.dumps(data, indent=2, default=_json_default, allow_nan=False)
+    from pixvault.metrics import json_safe
+
+    text = json.dumps(json_safe(data), indent=2, allow_nan=False)
     if path == "-":
         print(text)
     else:
@@ -132,9 +127,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             print(f"skip {Path(path).name}: no face detected")
             continue
         for method in args.methods:
-            result = protect_image(
-                image, method, args.strength, device=args.device, extractor=main, seed=args.seed
-            )
+            result = protect_image(image, method, args.strength, device=args.device, extractor=main, seed=args.seed)
             ev = evaluate_pair(image, result.image, models, threshold=args.threshold, white_box=[main.name])
             runs.append(
                 {
@@ -239,7 +232,9 @@ def build_parser() -> argparse.ArgumentParser:
             e.add_argument("--methods", nargs="+", default=["fawkes", "lowkey", "ulixes", "amt_gan", "combined"])
             e.add_argument("--strength", default="medium", choices=list(STRENGTHS))
             e.add_argument("--seed", type=int, default=0)
-        e.add_argument("--held-out", nargs="*", default=["casia-webface"], help="extra facenet weights to test transfer")
+        e.add_argument(
+            "--held-out", nargs="*", default=["casia-webface"], help="extra facenet weights to test transfer"
+        )
         e.add_argument("--threshold", type=float, default=DEFAULT_MATCH_THRESHOLD)
         e.add_argument("--device", default="cpu")
         e.add_argument("--json", default=None, help="write results as JSON ('-' for stdout)")

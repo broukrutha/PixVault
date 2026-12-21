@@ -98,9 +98,7 @@ DEFAULT_TRANSFORMS: tuple[Transform, ...] = (
 )
 
 
-def _embed_matching(
-    extractor: FaceExtractor, image: Image.Image, reference: DetectedFace
-) -> np.ndarray | None:
+def _embed_matching(extractor: FaceExtractor, image: Image.Image, reference: DetectedFace) -> np.ndarray | None:
     found = match_face(reference, extractor.embed_image(image))
     return None if found is None else found[1]
 
@@ -156,9 +154,7 @@ def evaluate_pair(
             "summary": {
                 "mean_protected_cosine": round(float(np.mean(measured)), 4) if measured else None,
                 "worst_protected_cosine": round(float(np.max(measured)), 4) if measured else None,
-                "fraction_below_threshold": round(
-                    sum(r["below_threshold"] for r in rows) / len(rows), 3
-                ),
+                "fraction_below_threshold": round(sum(r["below_threshold"] for r in rows) / len(rows), 3),
                 "faces_lost": sum(not r["face_detected"] for r in rows),
             },
         }
@@ -194,8 +190,7 @@ def format_evaluation(result: dict[str, Any]) -> str:
         for row in data["rows"]:
             flag = "yes" if row["below_threshold"] else ("no face" if not row["face_detected"] else "no")
             lines.append(
-                f"  {row['transform']:<24}{_cell(row['control_cosine']):>9}"
-                f"{_cell(row['protected_cosine']):>11}  {flag}"
+                f"  {row['transform']:<24}{_cell(row['control_cosine']):>9}{_cell(row['protected_cosine']):>11}  {flag}"
             )
         s = data["summary"]
         lines.append(

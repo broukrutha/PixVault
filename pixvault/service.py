@@ -86,9 +86,7 @@ def build_protector(
     key = normalize_method(method)
     preset = STRENGTHS[normalize_strength(strength)]
     extractor = extractor if extractor is not None else get_default_extractor(device)
-    return PROTECTORS[key](
-        device, preset.epsilon, preset.steps, extractor=extractor, seed=seed, **overrides
-    )
+    return PROTECTORS[key](device, preset.epsilon, preset.steps, extractor=extractor, seed=seed, **overrides)
 
 
 def protect_image(
@@ -104,9 +102,7 @@ def protect_image(
     """Protect every face in ``image`` and return the image plus its report."""
     key = normalize_method(method)
     strength_key = normalize_strength(strength)
-    protector = build_protector(
-        key, strength_key, device=device, extractor=extractor, seed=seed, **overrides
-    )
+    protector = build_protector(key, strength_key, device=device, extractor=extractor, seed=seed, **overrides)
     if isinstance(protector, CombinedProtector):
         protected, report, stages = protector.protect_with_stage_metrics(image)
         text = format_combined_report(report, stages)
