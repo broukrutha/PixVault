@@ -1,10 +1,43 @@
+# Python
 venv/
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Editors / assistants
 .qodo/
 .vscode/
+.idea/
 
+# Local configuration (may contain a seal key)
+.env
+
+# Generated outputs: protected images, seals, receipts, uploads.
+# These can contain people's faces, so they must never be committed.
+output/
+outputs/
 images/protected_*
-images/*.sha256
 images/verify_*
+images/threshold_receipt*
+*.sha256
+*.seal.json
+receipt*.png
+gradio_cached_examples/
+.gradio/
+
+# Downloaded model weights
+checkpoints/
+*.pt
+*.pth

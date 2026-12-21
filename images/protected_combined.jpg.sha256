@@ -1,7 +1,0 @@
-{
-  "image_path": "protected_combined.jpg",
-  "pixel_hash_sha256": "83074ce98f0c74997680e64794b613ffa6c6fa7032ba530e49336f2ba962011e",
-  "protection_method": "combined",
-  "timestamp": "2026-05-08T14:12:19.217136",
-  "instructions": "Use verify_image_hash() to check integrity"
-}
