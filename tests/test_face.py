@@ -63,13 +63,22 @@ def test_differentiable_embedding(stub_extractor):
     assert emb.shape == (1, 32) and crop.grad.abs().sum() > 0
 
 
-def test_untrusted_legacy_pickle_is_refused(tmp_path, monkeypatch):
+class _Payload:
+    """Stands in for arbitrary pickled objects (the code-execution risk)."""
+
+    def __init__(self) -> None:
+        self.x = 1
+
+
+def test_untrusted_pickle_is_refused(tmp_path, monkeypatch):
+    original_load = torch.load
     path = tmp_path / "weights.pt"
-    torch.save({"w": torch.ones(2)}, path, _use_new_zipfile_serialization=False)
+    torch.save({"w": torch.ones(2), "obj": _Payload()}, path, _use_new_zipfile_serialization=False)
     with hash_pinned_torch_load(), pytest.raises(pickle.UnpicklingError):
-        torch.load(path)  # legacy pickle + weights_only=True -> refused
+        torch.load(path)  # unpinned file -> weights_only=True -> arbitrary objects refused
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     monkeypatch.setitem(TRUSTED_WEIGHT_SHA256, digest, "test file")
     with hash_pinned_torch_load():
-        assert torch.equal(torch.load(path)["w"], torch.ones(2))
-    assert torch.load is not None  # original restored without error
+        loaded = torch.load(path)  # pinned hash -> full unpickling allowed
+    assert torch.equal(loaded["w"], torch.ones(2)) and loaded["obj"].x == 1
+    assert torch.load is original_load  # the patch is removed afterwards
