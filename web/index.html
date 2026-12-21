@@ -320,8 +320,8 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
         <svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>
         AI-Powered Protection
       </div>
-      <h1 class="hero-h1">Protect Your Identity<span class="gold">From Deepfakes</span></h1>
-      <p class="hero-p">PixVault uses advanced adversarial AI techniques to protect your images from facial recognition and deepfake models.</p>
+      <h1 class="hero-h1">Protect Your Identity<span class="gold">From Face Recognition</span></h1>
+      <p class="hero-p">PixVault adds small, bounded adversarial perturbations to the faces in your photos so that face-recognition models are less likely to match them, and it measures how well that works.</p>
       <div class="hero-btns">
         <button class="hbtn-p" onclick="nav('protect')">
           <svg viewBox="0 0 24 24"><polyline points="5 12 12 5 19 12"/><line x1="12" y1="5" x2="12" y2="19"/></svg>
@@ -335,7 +335,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
 
   <div style="padding:0 80px;background:var(--bg)">
     <div class="fstrip">
-      <div class="fi-item" onclick="nav('protect')"><span class="fi-ico">⚡</span><div class="fi-name">Adversarial Cloaking</div><div class="fi-desc">Four algorithms stack for maximum protection against facial recognition.</div></div>
+      <div class="fi-item" onclick="nav('protect')"><span class="fi-ico">⚡</span><div class="fi-name">Adversarial Cloaking</div><div class="fi-desc">Four attack objectives, used alone or combined under one pixel budget.</div></div>
       <div class="fi-item" onclick="nav('verify')"><span class="fi-ico">🔐</span><div class="fi-name">Hash Verification</div><div class="fi-desc">SHA-256 integrity seals — one pixel change detected instantly.</div></div>
       <div class="fi-item" onclick="nav('analysis')"><span class="fi-ico">🔬</span><div class="fi-name">Pixel Analysis</div><div class="fi-desc">Delta maps ×10 make invisible perturbations visible for audit.</div></div>
       <div class="fi-item"><span class="fi-ico">🛡️</span><div class="fi-name">100% Local</div><div class="fi-desc">Zero cloud uploads. Everything runs on your machine.</div></div>
@@ -366,7 +366,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
 
   <footer class="footer">
     <div class="fi">
-      <div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats using adversarial AI.</p></div>
+      <div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div>
       <div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div>
       <div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div>
       <div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div>
@@ -378,7 +378,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
 <!-- ══ PROTECT ══ -->
 <div id="page-protect" class="page">
   <div class="ip">
-    <div class="ph"><h1><span>Protect</span> Your Image</h1><p>Apply adversarial perturbations to prevent deepfake and facial recognition attacks.</p></div>
+    <div class="ph"><h1><span>Protect</span> Your Image</h1><p>Apply a bounded adversarial perturbation that pushes face-recognition embeddings away from your identity.</p></div>
     <div class="pl">
       <div>
         <div class="card"><div class="ct">Upload Image</div>
@@ -426,13 +426,13 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
       </div>
     </div>
   </div>
-  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats using adversarial AI.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
+  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
 </div>
 
 <!-- ══ VERIFY ══ -->
 <div id="page-verify" class="page">
   <div class="ip">
-    <div class="ph"><h1><span>Verify</span> Image Authenticity</h1><p>Check whether an image has been modified or deepfaked using forensic AI analysis.</p></div>
+    <div class="ph"><h1><span>Verify</span> Image Integrity</h1><p>Check whether an image's pixels changed since it was sealed, using its SHA-256 seal. This detects any change; it cannot tell an innocent re-save from a malicious edit, and it is not a deepfake detector.</p></div>
     <div class="vl">
       <div class="card">
         <div class="ct">Upload Image</div>
@@ -445,23 +445,23 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
         </div>
         <button class="btn btn-g" style="margin-top:16px" onclick="doVerify()">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          Verify Authenticity
+          Verify Integrity
         </button>
         <div id="verify-msg"></div>
       </div>
       <div>
-        <div class="card" style="margin-bottom:16px"><div class="ct">Scan Output</div><div class="mo" id="verify-out">Upload an image and click Verify Authenticity…</div></div>
+        <div class="card" style="margin-bottom:16px"><div class="ct">Scan Output</div><div class="mo" id="verify-out">Upload an image and click Verify Integrity…</div></div>
         <div class="card"><div class="ct">Result Legend</div>
           <div style="display:flex;flex-direction:column;gap:8px">
-            <div class="al al-ok" style="margin:0"><strong>✅ Authentic</strong> — Hash matches, image is genuine</div>
-            <div class="al al-er" style="margin:0"><strong>🚨 Deepfake Detected</strong> — Hash mismatch, image altered</div>
-            <div class="al al-in" style="margin:0"><strong>⚠️ Unknown</strong> — No reference hash available</div>
+            <div class="al al-ok" style="margin:0"><strong>✅ Unchanged</strong> — Pixels match the seal</div>
+            <div class="al al-er" style="margin:0"><strong>🚨 Modified</strong> — Pixels differ from the seal (any edit, JPEG re-save or resize)</div>
+            <div class="al al-in" style="margin:0"><strong>⚠️ Unknown</strong> — No reference seal available</div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div></footer>
+  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div></footer>
 </div>
 
 <!-- ══ ANALYSIS ══ -->
@@ -541,7 +541,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
       </div>
     </div>
   </div>
-  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats using adversarial AI.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
+  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
 </div>
 
 <!-- ══ PREMIUM ══ -->
@@ -549,7 +549,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
   <div class="pp">
     <div class="pbadge">✨ PixVault Pro</div>
     <h1 class="ptitle">Upgrade to <span>Premium</span></h1>
-    <p class="psub">Unlock the full power of adversarial AI protection for your digital identity.</p>
+    <p class="psub">Design mock-up only: there are no paid plans and nothing on this page is for sale.</p>
     <div class="pgrid">
       <div class="pc">
         <div class="pi">⚡</div>
@@ -572,18 +572,18 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
         <div class="ptier">Enterprise</div>
         <div class="ppr"><span class="amt" style="font-size:32px">Custom</span></div>
         <div class="pdesc">For teams and organizations</div>
-        <ul class="pfeats"><li>Everything in Pro</li><li>Dedicated infrastructure</li><li>Enterprise deepfake defense</li><li>Custom API limits</li><li>SSO &amp; team management</li><li>SLA &amp; priority support</li></ul>
+        <ul class="pfeats"><li>Everything in Pro</li><li>Dedicated infrastructure</li><li>Enterprise deployment</li><li>Custom API limits</li><li>SSO &amp; team management</li><li>SLA &amp; priority support</li></ul>
         <button class="pbtn ghost">Contact Sales</button>
       </div>
     </div>
   </div>
-  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats using adversarial AI.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
+  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
 </div>
 
 <!-- ══ ABOUT ══ -->
 <div id="page-about" class="page">
   <div class="ip">
-    <div class="ph"><h1>Defending Digital <span>Identity</span></h1><p>In an era where AI can generate convincing deepfakes in seconds, PixVault gives you control over your digital likeness.</p></div>
+    <div class="ph"><h1>Defending Digital <span>Identity</span></h1><p>Photos posted online can be scraped into face-recognition databases. PixVault is a research tool for making that harder, and for measuring honestly how much harder.</p></div>
     <div class="al2">
       <div class="ac">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><span style="font-size:22px">🧠</span><h2 style="font-size:19px;font-weight:700;letter-spacing:-.02em">How Adversarial AI Protects Faces</h2></div>
@@ -595,7 +595,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
       </div>
       <div style="text-align:center;margin:28px 0 20px"><h2 style="font-size:22px;font-weight:700;letter-spacing:-.03em;margin-bottom:8px">Research <span style="color:var(--gold)">Inspiration</span></h2><p style="color:var(--fg2);font-size:14px">PixVault builds upon pioneering research in adversarial machine learning.</p></div>
       <div class="a2">
-        <div class="am"><h3>Fawkes</h3><p>Developed at University of Chicago — perturbations poison facial recognition models during training, causing them to fail at identification.</p></div>
+        <div class="am"><h3>Fawkes</h3><p>University of Chicago (USENIX Security 2020). Cloaked photos are meant to make a recogniser trained on them learn the wrong features for you. Radiya-Dixit et al. (ICLR 2022) showed that newer or robustly trained recognisers can defeat such cloaks.</p></div>
         <div class="am"><h3>LowKey</h3><p>University of Maryland (ICLR 2021). An untargeted attack on an ensemble of recognisers, made robust to blurring by putting a smoothed copy of the image in the objective.</p></div>
         <div class="am"><h3>AMT-GAN</h3><p>CVPR 2022. A GAN transfers natural-looking makeup that also acts as an adversarial identity mask. PixVault only borrows the idea of restricting changes to makeup regions; it has no GAN.</p></div>
         <div class="am"><h3>Ulixes</h3><p>PoPETs 2022. Moves a face's embedding out of the cluster formed by the person's other photos, so clustering and classification stop grouping it with them.</p></div>
@@ -607,7 +607,7 @@ input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:4px}
       </div>
     </div>
   </div>
-  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Protecting digital identities from deepfake threats using adversarial AI.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
+  <footer class="footer"><div class="fi"><div><div class="fb-nm"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V6L12 2z"/></svg>PixVault</div><p class="fb-p">Research tool for face-recognition privacy using adversarial perturbations.</p></div><div class="fc"><h4>Product</h4><a onclick="nav('protect')">Protect Image</a><a onclick="nav('verify')">Verify Image</a><a onclick="nav('analysis')">Pixel Analysis</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Company</h4><a onclick="nav('about')">About</a><a onclick="nav('premium')">Premium</a></div><div class="fc"><h4>Legal</h4><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div></div><div class="fb"><p>© 2025 PixVault. All rights reserved.</p><p>100% Local Processing · No Cloud Upload</p></div></footer>
 </div>
 
 </div><!-- /app -->
@@ -700,7 +700,7 @@ async function doVerify(){
     const res=await fetch('/verify',{method:'POST',body:fd});let data;try{data=await res.json()}catch(e){throw new Error(`Server error ${res.status}`)}
     if(!res.ok)throw new Error(data.detail||`Error ${res.status}`);
     document.getElementById('verify-out').textContent=data.verdict||'No result';
-    alert2('verify-msg',data.match===true?'ok':data.match===false?'err':'info',data.match===true?'✅ Image is authentic':data.match===false?'🚨 Deepfake or tampering detected':'⚠️ No reference hash');
+    alert2('verify-msg',data.match===true?'ok':data.match===false?'err':'info',data.match===true?'✅ Pixels unchanged since sealing':data.match===false?'🚨 Pixels changed since sealing':'⚠️ No reference seal');
   }catch(e){document.getElementById('verify-out').textContent='Error: '+e.message;alert2('verify-msg','err',esc(e.message))}
 }
 

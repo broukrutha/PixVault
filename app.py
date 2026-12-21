@@ -162,6 +162,7 @@ NAV_JS = """
 </script>
 """
 
+
 # ── handlers ─────────────────────────────────────────────────────────────────
 def protect_image(input_image, method_name, strength_name, add_hash):
     try:
@@ -171,9 +172,7 @@ def protect_image(input_image, method_name, strength_name, add_hash):
     method = PROTECTORS[method_name]
     strength = STRENGTH_PRESETS[strength_name]
     try:
-        result = run_protection(
-            numpy_to_pil(arr), method, strength, device=SETTINGS.device, extractor=get_extractor()
-        )
+        result = run_protection(numpy_to_pil(arr), method, strength, device=SETTINGS.device, extractor=get_extractor())
     except Exception as exc:
         logger.exception("protection failed")
         return None, None, f"[ ERROR ] Protection failed: {exc}", ""
@@ -252,7 +251,6 @@ def generate_receipt(orig_arr, prot_arr, threshold, method_label):
     return np.asarray(receipt), str(out_path)
 
 
-
 # ═══════════════════════════════════════════════════════════════════════════════
 #  HEADER — injects the full app shell
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -276,7 +274,7 @@ HEADER = """
                 <div class="pv-logo-icon">🛡️</div>
                 <div>
                     PixVault
-                    <div class="pv-logo-sub">Deepfake Defense v1.0</div>
+                    <div class="pv-logo-sub">Face Privacy v2.0</div>
                 </div>
             </div>
         </div>
@@ -297,7 +295,7 @@ HEADER = """
                 <div class="pv-nav-icon">🔐</div>
                 <div class="pv-nav-text">
                     <div class="pv-nav-label">Hash Verify</div>
-                    <div class="pv-nav-desc">Detect deepfakes</div>
+                    <div class="pv-nav-desc">Detect pixel changes</div>
                 </div>
             </div>
 
@@ -380,6 +378,7 @@ FOOTER = """
 
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def pv_page_header(eyebrow, title, desc):
     return f"""
     <div class="pv-page-header pv-anim-up">
@@ -389,30 +388,33 @@ def pv_page_header(eyebrow, title, desc):
     </div>
     """
 
+
 def pv_section(label):
     return f'<div class="pv-section">{label}</div>'
 
+
 def pv_card_title(text):
     return f'<div class="pv-card-title">{text}</div>'
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  BUILD UI
 # ═══════════════════════════════════════════════════════════════════════════════
 with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
-
     gr.HTML(HEADER)
 
     with gr.Tabs(elem_id="pv-tabs"):
-
         # ══════════════════════════════════════════════
         # PAGE 1 — PROTECT IMAGE
         # ══════════════════════════════════════════════
         with gr.Tab("Protect"):
-            gr.HTML(pv_page_header(
-                "01 / Defense",
-                "Protect Your Image",
-                "Apply invisible adversarial cloaks to your portraits. Imperceptible to humans — catastrophic for AI face recognition systems."
-            ))
+            gr.HTML(
+                pv_page_header(
+                    "01 / Defense",
+                    "Protect Your Image",
+                    "Add a small, bounded adversarial perturbation to the faces in a portrait. It is meant to push face-recognition embeddings away from your identity; how well it transfers to other models is measured, not promised.",
+                )
+            )
 
             # Stats bar
             gr.HTML("""
@@ -437,7 +439,6 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
             """)
 
             with gr.Row(equal_height=False, elem_classes=["pv-anim-up-2"]):
-
                 # LEFT COLUMN — controls
                 with gr.Column(scale=4, min_width=320):
                     gr.HTML('<div class="pv-card">')
@@ -448,7 +449,7 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         height=260,
                         show_label=False,
                     )
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Choose Protection Method"))
@@ -461,9 +462,10 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         label="Details",
                         value=METHOD_DESCRIPTIONS[list(PROTECTORS.keys())[0]],
                         interactive=False,
-                        lines=4, max_lines=4,
+                        lines=4,
+                        max_lines=4,
                     )
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Attack Strength"))
@@ -473,7 +475,7 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         value=list(STRENGTH_PRESETS.keys())[1],
                         show_label=False,
                     )
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Integrity Options"))
@@ -482,7 +484,7 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         value=True,
                     )
                     protect_btn = gr.Button("⚡  Run Protection", variant="primary", size="lg")
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
                 # RIGHT COLUMN — output
                 with gr.Column(scale=6, min_width=380):
@@ -495,24 +497,30 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         show_label=False,
                     )
                     download_btn = gr.File(label="Download Protected File")
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Protection Report"))
                     with gr.Accordion("Metrics & Accuracy", open=True):
                         metrics_box = gr.Textbox(
-                            label="", lines=11, max_lines=11,
-                            interactive=False, show_label=False,
+                            label="",
+                            lines=11,
+                            max_lines=11,
+                            interactive=False,
+                            show_label=False,
                         )
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("SHA-256 Integrity Log"))
                     hash_box = gr.Textbox(
-                        label="", lines=7, max_lines=7,
-                        interactive=False, show_label=False,
+                        label="",
+                        lines=7,
+                        max_lines=7,
+                        interactive=False,
+                        show_label=False,
                     )
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
             method_dropdown.change(
                 fn=lambda m: METHOD_DESCRIPTIONS[m],
@@ -529,11 +537,13 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
         # PAGE 2 — HASH VERIFY
         # ══════════════════════════════════════════════
         with gr.Tab("Verify"):
-            gr.HTML(pv_page_header(
-                "02 / Detection",
-                "Verify Image Integrity",
-                "Upload an image with its SHA-256 seal to check whether its pixels changed since it was protected."
-            ))
+            gr.HTML(
+                pv_page_header(
+                    "02 / Detection",
+                    "Verify Image Integrity",
+                    "Upload an image with its SHA-256 seal to check whether its pixels changed since it was protected.",
+                )
+            )
 
             with gr.Row(equal_height=False):
                 with gr.Column(scale=4, min_width=300):
@@ -548,7 +558,7 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         file_types=[".sha256", ".json"],
                     )
                     verify_btn = gr.Button("🔍  Run Integrity Scan", variant="primary", size="lg")
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Result Key"))
@@ -568,16 +578,19 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         </div>
                     </div>
                     """)
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
                 with gr.Column(scale=6, min_width=380):
                     gr.HTML('<div class="pv-card" style="height:100%;">')
                     gr.HTML(pv_card_title("Scan Output"))
                     verify_result = gr.Textbox(
-                        label="", lines=18, max_lines=18,
-                        interactive=False, show_label=False,
+                        label="",
+                        lines=18,
+                        max_lines=18,
+                        interactive=False,
+                        show_label=False,
                     )
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
             verify_btn.click(
                 fn=verify_hash,
@@ -589,29 +602,34 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
         # PAGE 3 — DIFF ANALYSIS
         # ══════════════════════════════════════════════
         with gr.Tab("Diff"):
-            gr.HTML(pv_page_header(
-                "03 / Analysis",
-                "Pixel Diff Analysis",
-                "Compare original vs. protected images at the pixel level. Delta map amplifies differences ×10 — making invisible perturbations visible."
-            ))
+            gr.HTML(
+                pv_page_header(
+                    "03 / Analysis",
+                    "Pixel Diff Analysis",
+                    "Compare original vs. protected images at the pixel level. Delta map amplifies differences ×10 so that small perturbations become visible.",
+                )
+            )
 
             gr.HTML('<div class="pv-card pv-anim-up-1">')
             gr.HTML(pv_card_title("Image Comparison"))
             with gr.Row(equal_height=True):
-                compare_orig = gr.Image(label="Original Image",       type="numpy", height=320)
-                compare_prot = gr.Image(label="Protected Image",      type="numpy", height=320)
+                compare_orig = gr.Image(label="Original Image", type="numpy", height=320)
+                compare_prot = gr.Image(label="Protected Image", type="numpy", height=320)
                 compare_diff = gr.Image(label="Delta Map  (×10 amp)", type="numpy", height=320)
-            gr.HTML('</div><br>')
+            gr.HTML("</div><br>")
 
             compare_btn = gr.Button("📊  Run Diff Analysis", variant="primary", size="lg")
 
             gr.HTML('<div class="pv-card pv-anim-up-2" style="margin-top:20px;">')
             gr.HTML(pv_card_title("Analysis Report"))
             compare_metrics = gr.Textbox(
-                label="", lines=9, max_lines=9,
-                interactive=False, show_label=False,
+                label="",
+                lines=9,
+                max_lines=9,
+                interactive=False,
+                show_label=False,
             )
-            gr.HTML('</div>')
+            gr.HTML("</div>")
 
             compare_btn.click(
                 fn=compare_images,
@@ -623,11 +641,13 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
         # PAGE 4 — INTELLIGENCE
         # ══════════════════════════════════════════════
         with gr.Tab("Intel"):
-            gr.HTML(pv_page_header(
-                "04 / Reference",
-                "Attack Intelligence",
-                "Research behind each protection method, supporting systems, and how to read quality metrics."
-            ))
+            gr.HTML(
+                pv_page_header(
+                    "04 / Reference",
+                    "Attack Intelligence",
+                    "Research behind each protection method, supporting systems, and how to read quality metrics.",
+                )
+            )
 
             gr.HTML("""
             <div class="pv-intel-grid pv-anim-up-1">
@@ -735,26 +755,31 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
         # PAGE 5 — THRESHOLD ANALYSIS
         # ══════════════════════════════════════════════
         with gr.Tab("Threshold"):
-            gr.HTML(pv_page_header(
-                "05 / Analysis",
-                "Threshold Analysis",
-                "Map exactly which pixels changed and by how much. Generate a printable receipt for judges with full statistics and a verdict."
-            ))
+            gr.HTML(
+                pv_page_header(
+                    "05 / Analysis",
+                    "Threshold Analysis",
+                    "Map exactly which pixels changed and by how much. Generate a printable receipt for judges with full statistics and a verdict.",
+                )
+            )
 
             with gr.Row(equal_height=False):
                 # LEFT — inputs
                 with gr.Column(scale=4, min_width=300):
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Upload Images"))
-                    th_orig = gr.Image(label="Original Image",  type="numpy", height=220)
+                    th_orig = gr.Image(label="Original Image", type="numpy", height=220)
                     th_prot = gr.Image(label="Protected Image", type="numpy", height=220)
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Analysis Settings"))
                     threshold_slider = gr.Slider(
                         label="Pixel Change Threshold  (L∞ per channel)",
-                        minimum=1, maximum=50, value=5, step=1,
+                        minimum=1,
+                        maximum=50,
+                        value=5,
+                        step=1,
                         info="Pixels changed more than this value are highlighted",
                     )
                     method_label_box = gr.Textbox(
@@ -765,29 +790,33 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                     )
                     with gr.Row():
                         analyze_btn = gr.Button("🎯  Analyze", variant="primary", size="lg")
-                        receipt_btn = gr.Button("🖨️  Receipt",  variant="secondary", size="lg")
-                    gr.HTML('</div>')
+                        receipt_btn = gr.Button("🖨️  Receipt", variant="secondary", size="lg")
+                    gr.HTML("</div>")
 
                 # RIGHT — outputs
                 with gr.Column(scale=6, min_width=400):
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Visual Output"))
                     with gr.Row(equal_height=True):
-                        th_orig_marked = gr.Image(label="Original (Clean)",  type="numpy", height=220)
+                        th_orig_marked = gr.Image(label="Original (Clean)", type="numpy", height=220)
                         th_prot_marked = gr.Image(label="Protected (Clean)", type="numpy", height=220)
                     th_heatmap = gr.Image(
                         label="Pixel Change Map  (Green=decreased · Red=increased · Black=unchanged)",
-                        type="numpy", height=200,
+                        type="numpy",
+                        height=200,
                     )
-                    gr.HTML('</div><br>')
+                    gr.HTML("</div><br>")
 
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Statistics Report"))
                     th_stats = gr.Textbox(
-                        label="", lines=18, max_lines=18,
-                        interactive=False, show_label=False,
+                        label="",
+                        lines=18,
+                        max_lines=18,
+                        interactive=False,
+                        show_label=False,
                     )
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
             gr.HTML('<div class="pv-divider"></div>')
 
@@ -797,10 +826,13 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Receipt Preview"))
                     receipt_preview = gr.Image(
-                        label="", type="numpy", height=380,
-                        interactive=False, show_label=False,
+                        label="",
+                        type="numpy",
+                        height=380,
+                        interactive=False,
+                        show_label=False,
                     )
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
                 with gr.Column(scale=5):
                     gr.HTML('<div class="pv-card">')
                     gr.HTML(pv_card_title("Download"))
@@ -817,7 +849,7 @@ with gr.Blocks(title="PixVault: Face Privacy", analytics_enabled=False) as demo:
                         <li>Verdict box + timestamp + method used</li>
                     </ul>
                     """)
-                    gr.HTML('</div>')
+                    gr.HTML("</div>")
 
             analyze_btn.click(
                 fn=run_threshold_analysis,
