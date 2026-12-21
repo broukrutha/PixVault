@@ -1,123 +1,140 @@
 """
-combined.py — All 4 methods stacked with EOT + Face-Only Protection
+combined.py
+-----------
+Runs the four methods one after another on each face, **sharing one
+L-infinity budget**: every stage starts from the previous stage's result
+but is projected back around the original pixels. The total change is
+therefore bounded by the chosen strength, not by four times it, which the
+earlier version allowed.
+
+Order: Fawkes (targeted) -> LowKey (untargeted, smoothed) -> AMT-GAN-style
+(regions) -> Ulixes (cluster). Later stages can partly undo earlier ones;
+the per-stage report shows what each stage did.
 """
 
-import torch
-import numpy as np
-from PIL import Image
-import cv2
+from __future__ import annotations
 
-from pixvault.protectors.base import BaseProtector, create_face_blend_mask
+import time
+from typing import Any
+
+import numpy as np
+import torch
+from PIL import Image
+
+from pixvault.imaging import numpy_to_pil, to_rgb
+from pixvault.protectors.amt_gan import AMTGANProtector
+from pixvault.protectors.base import DEFAULT_EPSILON, AttackContext, BaseProtector
 from pixvault.protectors.fawkes import FawkesProtector
 from pixvault.protectors.lowkey import LowKeyProtector
-from pixvault.protectors.amt_gan import AMTGANProtector
 from pixvault.protectors.ulixes import UlixesProtector
-from pixvault.imaging import pil_to_numpy, numpy_to_pil
-from pixvault.metrics import full_report
+
+STAGES: tuple[tuple[str, type[BaseProtector]], ...] = (
+    ("Fawkes", FawkesProtector),
+    ("LowKey", LowKeyProtector),
+    ("AMT-GAN", AMTGANProtector),
+    ("Ulixes", UlixesProtector),
+)
 
 
 class CombinedProtector(BaseProtector):
-    """
-    Chains all 4 protectors sequentially on the face crop only.
-    Uses reduced epsilon per stage — combined effect is strong but invisible.
-    """
+    key = "combined"
+    name = "Combined (Fawkes + LowKey + AMT-GAN + Ulixes, one shared budget)"
 
-    def __init__(self, device="cpu", epsilon_scale=0.6, steps_scale=0.6, verbose=True):
-        super().__init__(device)
-        self.name = "⚡ Combined (All 4 Methods)"
-
-        # Each method uses smaller epsilon individually — combined effect stacks
-        configs = [
-            ("Fawkes",  FawkesProtector,  0.018, 30, 1.0),
-            ("LowKey",  LowKeyProtector,  0.018, 25, 1.0),
-            ("AMT-GAN", AMTGANProtector,  0.015, 25, 1.0),
-            ("Ulixes",  UlixesProtector,  0.018, 30, 1.0),
+    def __init__(
+        self,
+        device: str = "cpu",
+        epsilon: float = DEFAULT_EPSILON,
+        steps: int = 50,
+        *,
+        stage_steps: int | None = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(device, epsilon, steps, **kwargs)
+        per_stage = stage_steps if stage_steps is not None else max(10, self.steps // 2)
+        shared = {
+            k: v
+            for k, v in kwargs.items()
+            if k in {"step_size", "momentum", "max_faces", "feather", "threshold", "log_every"}
+        }
+        self.pipeline: list[tuple[str, BaseProtector]] = [
+            (
+                label,
+                cls(
+                    device,
+                    self.epsilon,
+                    per_stage,
+                    seed=self.seed + i,
+                    extractor=self.extractor,
+                    eot=self.eot,
+                    n_eot=0 if self.eot is None else self.eot.n_transforms,
+                    **shared,
+                ),
+            )
+            for i, (label, cls) in enumerate(STAGES)
         ]
+        self._snapshots: list[tuple[int, str, torch.Tensor]] = []
 
-        self.pipeline = []
-        for name, cls, base_eps, base_steps, scale in configs:
-            eps   = round(base_eps * epsilon_scale, 5)
-            steps = max(10, int(base_steps * steps_scale))
-            p = cls(device=device, epsilon=eps, steps=steps)
-            self.pipeline.append((name, p))
-            if verbose:
-                print(f"  [Combined] Loaded {name} | epsilon={eps} | steps={steps}")
+    def loss(self, x_adv: torch.Tensor, ctx: AttackContext) -> torch.Tensor:  # pragma: no cover
+        raise NotImplementedError("CombinedProtector delegates to its stages")
 
-    def _perturb_face_crop(self, face_crop: Image.Image, aligned_tensor: torch.Tensor) -> Image.Image:
-        current_crop = face_crop.copy()
-        for i, (name, protector) in enumerate(self.pipeline):
-            print(f"\n  [Combined] Stage {i+1}/4 — {name}")
-            try:
-                current_crop = protector._perturb_face_crop(current_crop, aligned_tensor)
-                print(f"  [Combined] ✅ {name} done.")
-            except Exception as e:
-                print(f"  [Combined] ⚠️ {name} skipped: {e}")
-        return current_crop
+    def perturb_crop(
+        self, x_orig: torch.Tensor, x_init: torch.Tensor | None, ctx: AttackContext
+    ) -> torch.Tensor:
+        current = x_init
+        for label, stage in self.pipeline:
+            stage_ctx = AttackContext(
+                face=ctx.face,
+                region=ctx.region,
+                landmarks=ctx.landmarks,
+                generator=ctx.generator,
+                index=ctx.index,
+            )
+            current = stage.perturb_crop(x_orig, current, stage_ctx)
+            self._snapshots.append((ctx.index, label, current.detach().clone()))
+        assert current is not None
+        return current
 
-    def protect_with_stage_metrics(self, pil_image: Image.Image):
-        original_arr = pil_to_numpy(pil_image)
-        orig_emb = self.extractor.get_embedding(pil_image)
+    def protect_with_stage_metrics(
+        self, pil_image: Image.Image
+    ) -> tuple[Image.Image, dict[str, Any], list[dict[str, Any]]]:
+        """Like :meth:`protect`, plus one report per stage for the first face."""
+        start = time.perf_counter()
+        pil = to_rgb(pil_image)
+        self._snapshots = []
+        original, protected, contexts = self._run(pil)
+        protected_pil = numpy_to_pil(protected)
+        overall = self.build_report(pil, protected_pil, contexts)
+        overall["elapsed_seconds"] = round(time.perf_counter() - start, 1)
 
-        aligned_tensor, box, prob = self.extractor.detect_face_with_box(pil_image)
-        if aligned_tensor is None:
-            print("[Combined] No face detected.")
-            report = full_report(original_arr, original_arr, orig_emb, orig_emb, method=self.name)
-            return pil_image, report, []
-
-        x1, y1, x2, y2 = box
-        face_crop = pil_image.crop((x1, y1, x2, y2))
-        current_crop = face_crop.copy()
-        stage_reports = []
-
-        for i, (name, protector) in enumerate(self.pipeline):
-            print(f"\n  [Combined] Stage {i+1}/4 — {name}")
-            try:
-                current_crop = protector._perturb_face_crop(current_crop, aligned_tensor)
-                crop_arr = pil_to_numpy(current_crop)
-                full_arr = self._paste_face_back(original_arr, crop_arr, box)
-                full_pil = numpy_to_pil(full_arr)
-                prot_emb = self.extractor.get_embedding(full_pil)
-                r = full_report(original_arr, full_arr, orig_emb, prot_emb, method=name)
-                stage_reports.append(r)
-                cos = r["protection"]["original_vs_protected_cosine"]
-                print(f"  [Combined] ✅ {name} | Cosine: {cos}")
-            except Exception as e:
-                print(f"  [Combined] ⚠️ {name} skipped: {e}")
-
-        final_arr = self._paste_face_back(original_arr, pil_to_numpy(current_crop), box)
-        final_pil  = numpy_to_pil(final_arr)
-        final_emb  = self.extractor.get_embedding(final_pil)
-        overall    = full_report(original_arr, final_arr, orig_emb, final_emb, method=self.name)
-        return final_pil, overall, stage_reports
+        stage_reports: list[dict[str, Any]] = []
+        if contexts:
+            left, top, right, bottom = contexts[0].region
+            for index, label, crop in self._snapshots:
+                if index != 0:
+                    continue
+                work = original.astype(np.float32) / 255.0
+                work[top:bottom, left:right] = crop.squeeze(0).permute(1, 2, 0).cpu().numpy()
+                stage_img = numpy_to_pil(self._finalize(original, work))
+                stage_reports.append(self.build_report(pil, stage_img, contexts[:1], method=label))
+        return protected_pil, overall, stage_reports
 
 
-def format_combined_report(overall_report: dict, stage_reports: list) -> str:
+def format_combined_report(overall_report: dict[str, Any], stage_reports: list[dict[str, Any]]) -> str:
+    from pixvault.metrics import format_report
+
     lines = [
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "  ⚡ COMBINED PROTECTION REPORT",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "  📈 Per-Stage Cosine Similarity (↓ lower = better)",
-        "",
+        "=" * 52,
+        "  COMBINED PROTECTION: per-stage cosine (lower = stronger)",
+        "=" * 52,
     ]
-    prev = 1.0
-    for i, r in enumerate(stage_reports):
-        cos = r["protection"]["original_vs_protected_cosine"]
-        imp = prev - cos if cos else 0
-        bar = "█" * max(1, int((1 - cos) * 20)) if cos else ""
-        lines.append(f"  Stage {i+1} ({r['method'][:12]:<12}): {cos:.4f}  {bar}  (↓{imp:.4f})")
-        prev = cos if cos else prev
-
-    lines += [
-        "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "  🏆 FINAL COMBINED RESULT",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        f"  SSIM              : {overall_report['image_quality']['ssim']}",
-        f"  PSNR              : {overall_report['image_quality']['psnr_db']} dB",
-        f"  Cosine Similarity : {overall_report['protection']['original_vs_protected_cosine']}",
-        f"  Embedding Shift   : {overall_report['protection']['embedding_euclidean_shift']}",
-        f"  Shift %           : {overall_report['protection']['embedding_shift_percent']}%",
-        f"  Result            : {overall_report['protection']['protection_accuracy']}",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-    ]
-    return "\n".join(lines)
+    previous = 1.0
+    for i, report in enumerate(stage_reports, 1):
+        cos = report["protection"]["original_vs_protected_cosine"]
+        if cos is None:
+            lines.append(f"  Stage {i} ({report['method']:<8}): face not measured")
+            continue
+        bar = "#" * max(1, int((1 - cos) * 20))
+        lines.append(f"  Stage {i} ({report['method']:<8}): {cos:.4f}  {bar}  (change {cos - previous:+.4f})")
+        previous = cos
+    lines.append("")
+    return "\n".join(lines) + "\n" + format_report(overall_report)

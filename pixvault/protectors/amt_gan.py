@@ -1,75 +1,81 @@
 """
-amt_gan.py — AMT-GAN with EOT + Face-Only Protection
-Purely adversarial — no color tinting, just invisible perturbation in makeup regions.
+amt_gan.py
+----------
+Region-restricted targeted perturbation, inspired by AMT-GAN (Hu et al.,
+"Protecting Facial Privacy: Generating Adversarial Identity Masks via
+Style-robust Makeup Transfer", CVPR 2022).
+
+AMT-GAN trains a GAN that transfers makeup from a reference photo so that
+the made-up face is recognised as a chosen target identity. The changes sit
+where makeup would (eyes, lips, cheeks) and look natural rather than noisy.
+
+What is implemented here is much simpler and does NOT include a GAN or
+makeup transfer: a targeted PGD perturbation whose budget is restricted to
+eye, lip and cheek regions. Regions are placed from the detector's five
+facial landmarks (fixed proportions of the crop are used only when no
+landmarks are available). Expect it to be weaker than whole-face methods at
+the same budget, because it changes fewer pixels.
 """
 
-import torch
-import torch.nn.functional as F
-import numpy as np
-from PIL import Image
-import cv2
+from __future__ import annotations
 
-from pixvault.protectors.base import BaseProtector
-from pixvault.imaging import numpy_to_pil, pil_to_numpy
-from pixvault.eot import EOT
+import numpy as np
+import torch
+from scipy.ndimage import gaussian_filter
+
+from pixvault.protectors.attack import feather_mask, synthetic_target
+from pixvault.protectors.base import AttackContext, BaseProtector
+
+
+def _ellipse(h: int, w: int, cx: float, cy: float, rx: float, ry: float) -> np.ndarray:
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    return (((xx - cx) / max(rx, 1.0)) ** 2 + ((yy - cy) / max(ry, 1.0)) ** 2 <= 1.0).astype(np.float32)
+
+
+def makeup_region_mask(h: int, w: int, landmarks: np.ndarray | None) -> np.ndarray:
+    """(H,W) float mask in [0,1] covering eyes, lips and cheeks."""
+    mask = np.zeros((h, w), np.float32)
+    if landmarks is not None and np.all(np.isfinite(landmarks)):
+        left_eye, right_eye, nose, mouth_l, mouth_r = (np.asarray(p, np.float32) for p in landmarks)
+        iod = float(np.linalg.norm(right_eye - left_eye)) or 0.3 * w
+        for eye in (left_eye, right_eye):
+            mask = np.maximum(mask, _ellipse(h, w, eye[0], eye[1] - 0.05 * iod, 0.38 * iod, 0.24 * iod))
+        mouth = (mouth_l + mouth_r) / 2
+        mouth_w = float(np.linalg.norm(mouth_r - mouth_l)) or 0.4 * iod
+        mask = np.maximum(mask, _ellipse(h, w, mouth[0], mouth[1], 0.65 * mouth_w, 0.35 * mouth_w))
+        for eye, corner in ((left_eye, mouth_l), (right_eye, mouth_r)):
+            cheek = (eye + corner) / 2 + np.array([(corner[0] - nose[0]) * 0.4, 0.0], np.float32)
+            mask = np.maximum(mask, 0.6 * _ellipse(h, w, cheek[0], cheek[1], 0.22 * iod, 0.18 * iod))
+        sigma = max(1.0, 0.06 * iod)
+    else:
+        # Fallback: fixed proportions of an aligned face crop.
+        def box(y0: float, y1: float, x0: float, x1: float, v: float = 1.0) -> None:
+            mask[int(h * y0) : int(h * y1), int(w * x0) : int(w * x1)] = v
+
+        box(0.30, 0.42, 0.15, 0.42)  # left eye
+        box(0.30, 0.42, 0.58, 0.85)  # right eye
+        box(0.70, 0.82, 0.33, 0.67)  # lips
+        box(0.50, 0.62, 0.10, 0.25, 0.6)  # cheeks
+        box(0.50, 0.62, 0.75, 0.90, 0.6)
+        sigma = max(1.0, 0.02 * w)
+    return np.clip(gaussian_filter(mask, sigma), 0.0, 1.0)
 
 
 class AMTGANProtector(BaseProtector):
-    def __init__(self, device="cpu", epsilon=0.03, steps=35, step_size=0.003, makeup_alpha=0.0, n_eot=6):
-        super().__init__(device)
-        self.name = "AMT-GAN (Adversarial Makeup)"
-        self.epsilon = epsilon
-        self.steps = steps
-        self.step_size = step_size
-        self.makeup_alpha = makeup_alpha
-        self.eot = EOT(n_transforms=n_eot)
+    key = "amt_gan"
+    name = "AMT-GAN-inspired region perturbation (no GAN)"
 
-    def _create_makeup_mask_160(self) -> torch.Tensor:
-        h, w = 160, 160
-        mask = np.zeros((h, w), dtype=np.float32)
-        mask[int(h*0.72):int(h*0.80), int(w*0.38):int(w*0.62)] = 1.0  # lips
-        mask[int(h*0.30):int(h*0.40), int(w*0.15):int(w*0.42)] = 1.0  # left eye
-        mask[int(h*0.30):int(h*0.40), int(w*0.58):int(w*0.85)] = 1.0  # right eye
-        mask[int(h*0.52):int(h*0.60), int(w*0.08):int(w*0.22)] = 0.35  # cheeks
-        mask[int(h*0.52):int(h*0.60), int(w*0.78):int(w*0.92)] = 0.35
-        mask = cv2.GaussianBlur(mask, (11, 11), sigmaX=3)
-        return torch.from_numpy(mask).float().unsqueeze(0).unsqueeze(0).expand(1, 3, -1, -1)
+    def __init__(self, *args: object, target_cosine: float = -0.2, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self.target_cosine = target_cosine
 
-    def _perturb_face_crop(self, face_crop: Image.Image, aligned_tensor: torch.Tensor) -> Image.Image:
-        face = aligned_tensor.unsqueeze(0)
-        mask_tensor = self._create_makeup_mask_160()
+    def budget_map(self, height: int, width: int, ctx: AttackContext) -> torch.Tensor:
+        region = torch.from_numpy(makeup_region_mask(height, width, ctx.landmarks)).view(1, 1, height, width)
+        return feather_mask(height, width, self.feather) * region
 
-        with torch.no_grad():
-            orig_emb = self.extractor.resnet(face)
+    def prepare(self, x_orig: torch.Tensor, ctx: AttackContext) -> None:
+        super().prepare(x_orig, ctx)
+        ctx.cache["target"] = synthetic_target(ctx.cache["anchor"], self.target_cosine, ctx.generator)
 
-        delta = torch.zeros_like(face, requires_grad=True)
-        optimizer = torch.optim.Adam([delta], lr=self.step_size)
-
-        for step in range(self.steps):
-            optimizer.zero_grad()
-            masked_delta = delta * mask_tensor
-            perturbed = torch.clamp(face + masked_delta, -1.0, 1.0)
-            loss = self.eot.get_eot_loss(self.extractor.resnet, perturbed, orig_emb)
-            loss += 0.1 * torch.mean(torch.abs(delta * (1 - mask_tensor)))
-            loss.backward()
-            optimizer.step()
-            with torch.no_grad():
-                delta.data = torch.clamp(delta.data, -self.epsilon, self.epsilon)
-
-            if (step + 1) % 10 == 0:
-                with torch.no_grad():
-                    md = (delta * mask_tensor).detach()
-                    cos = F.cosine_similarity(self.extractor.resnet(torch.clamp(face + md, -1, 1)), orig_emb).item()
-                print(f"  [AMT-GAN+EOT] Step {step+1}/{self.steps} | cos_sim={cos:.4f}")
-
-        with torch.no_grad():
-            final_delta = (delta * mask_tensor).detach().squeeze(0).numpy()
-            delta_hwc = np.transpose(final_delta, (1, 2, 0)) * 127.5
-            # Extra smooth to make invisible
-            delta_hwc = cv2.GaussianBlur(delta_hwc, (5, 5), sigmaX=1.5)
-
-        crop_w, crop_h = face_crop.size
-        delta_resized = cv2.resize(delta_hwc, (crop_w, crop_h), interpolation=cv2.INTER_LINEAR)
-        crop_arr = pil_to_numpy(face_crop).astype(np.float32)
-        protected = np.clip(crop_arr + delta_resized, 0, 255).astype(np.uint8)
-        return numpy_to_pil(protected)
+    def loss(self, x_adv: torch.Tensor, ctx: AttackContext) -> torch.Tensor:
+        return -self.cos_to(self.embed(x_adv), ctx.cache["target"]).mean()
