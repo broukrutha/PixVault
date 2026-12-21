@@ -1,10 +1,26 @@
-torch>=1.9.0
-torchvision>=0.10.0
-facenet-pytorch>=2.5.2
-opencv-python>=4.5.0
-Pillow>=9.0.0
-numpy>=1.21.0
-scipy>=1.7.0
-gradio>=3.40.0
-scikit-image>=0.18.0
-piexif>=1.1.3
+# Runtime dependencies for the library, the CLI, the Gradio app (app.py) and
+# the HTTP server (server.py). Keep in sync with pyproject.toml.
+#
+# CPU-only machines can avoid the multi-GB CUDA build of torch with:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+
+# Core
+numpy>=1.24
+Pillow>=10.3          # 10.3 fixes CVE-2024-28219; MAX_IMAGE_PIXELS bomb guard is used
+scipy>=1.10
+scikit-image>=0.21    # SSIM / PSNR
+
+# Face models. facenet-pytorch is pinned: 2.6.0 caps torch<2.3 and Pillow<10.3,
+# which conflicts with the Pillow security floor above. torchvision is needed
+# by facenet-pytorch's MTCNN (batched_nms) and requests by its weight download.
+torch>=2.1
+torchvision>=0.16
+facenet-pytorch==2.5.3
+requests>=2.31
+
+# Web front ends
+gradio>=6.0           # app.py (uses the Gradio 6 launch(css=, theme=, head=) API)
+fastapi>=0.110        # server.py
+uvicorn>=0.29
+python-multipart>=0.0.9   # FastAPI file uploads
