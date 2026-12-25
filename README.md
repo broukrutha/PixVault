@@ -1,309 +1,140 @@
-# 🛡️ PixVault
+# PixVault
 
-## AI-Powered Deepfake Prevention & Privacy Protection System
+PixVault helps people protect their photos from face recognition and deepfake tools, and helps them respond when a fake appears. It runs on your own computer.
 
-PixVault is an AI-powered image protection platform designed to safeguard personal photographs from unauthorized AI training, facial recognition systems, identity cloning, and deepfake generation.
+![A protected photo compared with its original, with the result from three face recognisers](docs/protect.jpg)
 
-The system leverages adversarial machine learning techniques to subtly modify images in ways that remain visually similar to humans while significantly reducing the effectiveness of AI models attempting to learn facial representations.
+| Page | What it does |
+|---|---|
+| **Protect** | Finds the faces in a photo, makes small changes that make them harder for software to match, removes hidden location data, and tests the result. |
+| **Check a copy** | Compares a copy you found with your original or its seal, and marks what was edited. Re-saving, resizing and cropping do not count as editing. |
+| **Take down** | Writes a removal request with the details each rule asks for: India's IT Rules, the US TAKE IT DOWN Act, the EU Digital Services Act, or copyright. |
+| **How it works** | Measured results and limits, in plain words. |
 
----
+## Run it
 
-# 🎯 Problem Statement
-
-With the rapid advancement of Artificial Intelligence and Deepfake technologies, publicly shared images can be collected and used without the owner's consent.
-
-These images can be exploited to:
-
-* Train facial recognition systems
-* Generate realistic deepfakes
-* Clone personal identities
-* Create synthetic media
-* Impersonate individuals online
-* Compromise digital privacy
-
-Currently, users have limited control over how their images are used after publication.
-
-PixVault addresses this challenge by protecting images before they are shared online.
-
----
-
-# 🚀 Key Features
-
-## 🛡️ Multi-Layer Image Protection
-
-* Fawkes-inspired Protection
-* LowKey-inspired Protection
-* Ulixes-inspired Protection
-* AMT-GAN Inspired Protection
-* Hybrid Combined Protection Pipeline
-
-## 🤖 Adversarial Machine Learning
-
-* Facial Embedding Manipulation
-* AI Model Resistance
-* Deepfake Training Disruption
-* Identity Protection
-
-## 🔒 Security & Verification
-
-* SHA-256 Hash Generation
-* Image Integrity Verification
-* Tamper Detection
-* Secure Protection Workflow
-
-## 🌐 Web Application
-
-* Image Upload Interface
-* Protection Method Selection
-* Real-Time Processing
-* Verification Dashboard
-
----
-
-# 🔬 Protection Techniques Implemented
-
-## Fawkes Protection
-
-Generates adversarial perturbations that prevent facial recognition systems from learning accurate facial representations.
-
-## LowKey Protection
-
-Applies imperceptible image modifications that disrupt AI feature extraction while maintaining visual quality.
-
-## Ulixes Protection
-
-Protects identity by manipulating feature-space representations used by machine learning models.
-
-## AMT-GAN Inspired Protection
-
-Uses adversarial transformations to increase resistance against deepfake training pipelines.
-
-## Combined Protection Engine
-
-Combines multiple protection strategies into a single defense pipeline for enhanced robustness.
-
----
-
-# 🏗️ System Workflow
-
-```text
-User Image
-     │
-     ▼
-Face Detection
-     │
-     ▼
-Protection Selection
-(Fawkes / LowKey / Ulixes / Combined)
-     │
-     ▼
-Adversarial Perturbation
-     │
-     ▼
-EOT Transformations
-     │
-     ▼
-Protected Image
-     │
-     ▼
-SHA-256 Hash Generation
-     │
-     ▼
-Integrity Verification
-```
-
----
-
-# 📂 Project Structure
-
-```text
-PixVault/
-│
-├── app.py
-├── server.py
-├── check_hash.py
-├── requirements.txt
-│
-├── hash_protection/
-│   └── hasher.py
-│
-├── protectors/
-│   ├── base.py
-│   ├── fawkes.py
-│   ├── lowkey.py
-│   ├── ulixes.py
-│   ├── amt_gan.py
-│   └── combined.py
-│
-├── utils/
-├── images/
-├── output/
-│
-└── README.md
-```
-
----
-
-# 🛠️ Technology Stack
-
-## Programming Language
-
-* Python
-
-## Backend
-
-* Flask
-
-## Artificial Intelligence
-
-* Adversarial Machine Learning
-* Computer Vision
-* Deepfake Defense Techniques
-
-## Image Processing
-
-* OpenCV
-* Pillow
-* NumPy
-
-## Security
-
-* SHA-256 Hashing
-* Integrity Verification
-
-## Development Tools
-
-* Git
-* GitHub
-* VS Code
-
----
-
-# ⚙️ Installation
-
-## Clone Repository
+Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/broukrutha/PixVault.git
 cd PixVault
-```
-
-## Create Virtual Environment
-
-```bash
 python -m venv venv
 ```
 
-## Activate Environment
-
-### Windows
+Turn the environment on. On Windows:
 
 ```bash
 venv\Scripts\activate
 ```
 
-### Linux / macOS
+On Linux or macOS:
 
 ```bash
 source venv/bin/activate
 ```
 
-## Install Dependencies
+Then install and start it:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Run Application
-
 ```bash
 python app.py
 ```
 
-or
+Your browser opens at `http://localhost:5000`. `python server.py` does the same without opening a browser. The first photo takes longer because about 385 MB of recognition models are downloaded once and checked against known hashes.
+
+## Command line
 
 ```bash
-python server.py
+python -m pixvault protect photo.jpg --strength high
 ```
 
----
+```bash
+python -m pixvault check copy.jpg --original photo.jpg
+```
 
-# 🔬 Research Concepts Used
+`check` exits with 0 for the same photo, 1 for a changed one, and 2 when it cannot tell. `check_hash.py` still works for scripts written for version 1.
 
-* Adversarial Perturbations
-* Deepfake Prevention
-* Face Embedding Protection
-* Identity Privacy Preservation
-* Feature-Space Manipulation
-* Expectation Over Transformation (EOT)
-* Image Integrity Verification
-* AI Security Techniques
+## Does it work?
 
----
+Partly, and it depends on the strength. We protected five portraits and compared each with its own original, after JPEG compression at quality 75. That is the easiest match a recogniser can get. The two recognisers below are never used by PixVault itself.
 
-# 💡 Use Cases
+| Strength | InsightFace ArcFace still matched | dlib still matched | Similarity to the original (SSIM) |
+|---|---|---|---|
+| None | 5 of 5 | 5 of 5 | 1.000 |
+| Subtle | 5 of 5 | 4 of 5 | 0.995 |
+| Balanced (default) | 3 of 5 | 0 of 5 | 0.990 |
+| Strong | 1 of 5 | 0 of 5 | 0.985 |
+| Maximum | 0 of 5 | 0 of 5 | 0.977 |
 
-## Personal Privacy Protection
+A match means a cosine similarity of 0.30 or more for InsightFace (`w600k_r50`), or a distance under 0.6 for dlib. Five portraits is a small sample, and the app's "Well hidden" margin was set using the same five. Treat these as a guide.
 
-Protect personal photographs before sharing on social media platforms.
+**Limits**
 
-## Deepfake Defense
+- Researchers have trained recognisers that see through cloaks like these ([Radiya-Dixit et al.](https://arxiv.org/abs/2106.14851)). A cloak that works today may not work later.
+- We tested face matching. We did not test the output of deepfake generators.
+- It does nothing for clear photos of you that are already public.
+- Strong and Maximum leave marks on smooth skin that people can see.
 
-Reduce the effectiveness of deepfake generation systems.
+**Checking for edits.** On our test photos the seal caught 36 of 36 face-swapped copies, including re-compressed, half-size and cropped ones, and wrongly flagged 1 of 150 honest copies that had been randomly re-saved, resized, cropped or filtered. The thresholds were tuned partly on these photos. A light blur over a face can go unnoticed.
 
-## Identity Protection
+## How it works
 
-Prevent unauthorized identity cloning and facial modeling.
+1. **Find.** MTCNN finds every clear face, and you choose which to protect.
+2. **Cloak.** PixVault adjusts brightness inside each face until FaceNet and ArcFace stop matching it. While it works it simulates cropping, resizing and JPEG compression so the change survives posting.
+3. **Test.** A second FaceNet model, never used in step 2, checks the result. If it still matches, the app says so.
+4. **Seal.** A signed file (Ed25519) records the pixel hash, a tiny version of the photo, and a 64 by 64 grey copy of each face. Keep it private. Its date comes from your computer's clock, so it is not a trusted timestamp.
 
-## AI Training Resistance
+The five methods are PixVault's own versions of ideas from [Fawkes](https://arxiv.org/abs/2002.08327), [LowKey](https://arxiv.org/abs/2101.07922), Ulixes and AMT-GAN, not the authors' code.
 
-Make publicly shared images less useful for AI model training.
+## Privacy and security
 
-## Digital Security
+- The server answers only on your own computer. Requests from other websites are refused.
+- Photos stay in memory. They are never written to disk, and the page asks the server to forget a photo as soon as it has the result.
+- The page loads nothing from other sites. Fonts are included.
+- Model files are loaded with a restricted reader that cannot run code.
 
-Protect digital identities from emerging AI threats.
+| Setting | Default | |
+|---|---|---|
+| `PIXVAULT_HOST` | `127.0.0.1` | `0.0.0.0` shares it on your network. There is no login, so only do this on a network you trust. |
+| `PIXVAULT_PORT` | `5000` | |
+| `PIXVAULT_HOME` | `~/.pixvault` | Models and your signing key |
+| `PIXVAULT_MAX_UPLOAD_MB` | `25` | |
+| `PIXVAULT_MAX_FACES` | `6` | |
 
----
+## Development
 
-# 📈 Future Enhancements
+```bash
+pip install -r requirements-dev.txt
+```
 
-* Mobile Application
-* Browser Extension
-* REST API Support
-* Cloud-Based Protection Service
-* Real-Time Protection Engine
-* Enterprise Security Platform
-* Blockchain-Based Verification
-* Advanced Face Privacy Controls
+```bash
+pytest -m "not models"
+```
 
----
+`pytest` on its own also runs the recognisers. The browser tests need `playwright install chromium` once.
 
-# 🎓 Academic & Research Significance
+```text
+pixvault/
+  engine.py     cloaking            seal.py       seals and edit detection
+  audit.py      recogniser tests    takedown.py   removal requests
+  faces.py      face detection      report.py     evidence report
+  models.py     model downloads     api.py        web server
+  imaging.py    safe image reading  web/          the page (no build step)
+tests/
+.claude/skills/ skills for Claude Code, including the one used for the design
+```
 
-PixVault explores the intersection of:
+## Credits and licences
 
-* Artificial Intelligence
-* Cybersecurity
-* Computer Vision
-* Digital Privacy
-* Adversarial Machine Learning
+The interface was designed with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill (MIT). Fonts are Lexend and Source Sans 3 (SIL Open Font License). The test photo is a NASA portrait in the public domain.
 
-The project demonstrates how AI can be used defensively to protect individuals against malicious AI systems and emerging deepfake threats.
+The recognition models come from [facenet-pytorch](https://github.com/timesler/facenet-pytorch) and [facexlib](https://github.com/xinntao/facexlib). They were trained on datasets with their own terms, so check those before any commercial use.
 
----
+The removal requests are drafts to help you. They are not legal advice.
 
-# 👨‍💻 Developer
+## Developer
 
-**R Broukrutha**
-
-B.Tech Student
-
-Gokaraju Rangaraju Institute of Engineering & Technology (GRIET)
-
----
-
-# ⭐ Support
-
-If you find PixVault useful, please consider giving this repository a Star.
-
-Contributions, suggestions, and research collaborations are welcome.
+**R Broukrutha**, B.Tech student, Gokaraju Rangaraju Institute of Engineering & Technology (GRIET)

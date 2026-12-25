@@ -1,0 +1,44 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: playwright install --with-deps chromium
+      - run: ruff check .
+      - run: pytest -m "not models"
+
+  recognisers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest httpx --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pixvault
+          key: weights-${{ hashFiles('pixvault/models.py') }}
+      - run: pytest -m models
+        env:
+          PIXVAULT_HOME: /home/runner/.cache/pixvault

@@ -1,0 +1,61 @@
+{
+ "portraits": 5,
+ "judges": [
+  "InsightFace ArcFace",
+  "dlib"
+ ],
+ "rows": [
+  {
+   "strength": "low",
+   "results": [
+    {
+     "matched": 5,
+     "average": 0.58
+    },
+    {
+     "matched": 4,
+     "average": 0.57
+    }
+   ]
+  },
+  {
+   "strength": "medium",
+   "results": [
+    {
+     "matched": 3,
+     "average": 0.34
+    },
+    {
+     "matched": 0,
+     "average": 0.74
+    }
+   ]
+  },
+  {
+   "strength": "high",
+   "results": [
+    {
+     "matched": 1,
+     "average": 0.19
+    },
+    {
+     "matched": 0,
+     "average": 0.82
+    }
+   ]
+  },
+  {
+   "strength": "maximum",
+   "results": [
+    {
+     "matched": 0,
+     "average": 0.06
+    },
+    {
+     "matched": 0,
+     "average": 0.84
+    }
+   ]
+  }
+ ]
+}

@@ -1,10 +1,17 @@
 venv/
+.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 .dist/
 .qodo/
 .vscode/
 
+# Photos people protect or check. Never commit these.
+*-protected.*
+*_protected.*
+*.seal.json
 images/protected_*
 images/*.sha256
 images/verify_*
