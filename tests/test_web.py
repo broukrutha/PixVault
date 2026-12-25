@@ -47,12 +47,50 @@ def page(browser):
     assert page.problems == []
 
 
-@pytest.mark.parametrize("name", ["protect", "check", "takedown", "how"])
+@pytest.mark.parametrize("name", ["home", "protect", "check", "takedown", "how"])
 def test_pages_fit_a_phone_and_stay_offline(page, name):
-    page.goto(SITE + "#/" + name)
-    page.wait_for_function("document.querySelector('[data-version]').textContent")
+    ready(page, name)
     assert page.locator("h1:visible").count() == 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def ready(page, name):
+    page.goto(SITE + "#/" + name)
+    page.wait_for_selector("[data-version]:not(:empty)", state="attached")
+
+
+def test_quick_clicks_end_on_the_last_page(page):
+    ready(page, "home")
+    for name in ("check", "how", "takedown"):
+        page.click(f"nav a[href='#/{name}']")
+    page.wait_for_selector("#page-takedown:visible")
+    page.wait_for_function("() => getComputedStyle(document.getElementById('wipe')).visibility === 'hidden'")
+    assert page.locator("h1:visible").inner_text().startswith("Get a fake")
+    page.go_back()
+    page.go_back()
+    page.go_back()
+    page.wait_for_selector("#page-home:visible")
+    assert page.locator("#scene #face").count() == 1
+
+
+def test_home_hands_a_photo_to_protect(page, portrait, tmp_path):
+    portrait.save(tmp_path / "me.jpg")
+    # The answer is made up here, so this test does not need the face models.
+    page.route("**/api/inspect", lambda r: r.fulfill(json={"faces": [[0.3, 0.1, 0.6, 0.4]], "metadata": [], "location": False}))
+    ready(page, "home")
+    page.set_input_files("#h-drop input", str(tmp_path / "me.jpg"))
+    page.wait_for_selector(".face:visible")
+    assert "1 face found" in page.inner_text("#p-found")
+
+
+def test_everything_is_readable_with_motion_off(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    page = context.new_page()
+    ready(page, "home")
+    page.wait_for_timeout(300)
+    hidden = page.evaluate("() => [...document.querySelectorAll('#page-home :is(h1, h2, p, a, strong)')].filter((n) => n.textContent.trim() && !n.closest('.cue, [hidden]') && n.offsetParent && getComputedStyle(n).opacity !== '1').length")
+    assert hidden == 0
+    context.close()
 
 
 def test_an_edit_leads_to_a_removal_request(page, portrait, tmp_path):
@@ -60,14 +98,14 @@ def test_an_edit_leads_to_a_removal_request(page, portrait, tmp_path):
     edited.paste((250, 220, 0), (380, 40, 480, 140))
     edited.save(tmp_path / "copy.jpg", quality=75)
 
-    page.goto(SITE + "#/check")
-    page.wait_for_function("document.querySelector('[data-version]').textContent")
+    ready(page, "check")
     page.click("#c-start")
     assert "Add the copy" in page.inner_text("#c-copy-error")
     page.set_input_files("#c-copy", str(tmp_path / "copy.jpg"))
     # Checking against a seal keeps this test free of the face models.
     (tmp_path / "original.seal.json").write_text(json.dumps(seal.create(portrait, {}, [])))
     page.set_input_files("#c-ref", str(tmp_path / "original.seal.json"))
+    page.wait_for_selector("#c-rosette path", state="attached")  # the seal draws its own pattern
     page.click("#c-start")
     page.wait_for_selector("#c-result:visible")
     assert "Edited" in page.inner_text("#c-verdict")

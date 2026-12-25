@@ -1,4 +1,6 @@
 import { $, api, dropTarget, el, facts, formData, imageProblem, save, shared, tabs, verdict } from "./util.js";
+import { arrive, calm, gsap } from "./motion.js";
+import { rosette } from "./rosette.js";
 
 const TONES = { exact: "good", resaved: "good", edited: "bad", different: "warn", mismatch: "warn", broken_seal: "bad" };
 const SIGNED = {
@@ -26,6 +28,19 @@ function pick(kind, file) {
   if (img.src) URL.revokeObjectURL(img.src);
   img.hidden = seal;
   if (!seal) img.src = URL.createObjectURL(file);
+  drop.classList.add("filled");
+  if (kind === "ref") pattern(seal ? file : null);
+}
+
+/** A seal file shows the same pattern it had when it was made. */
+async function pattern(file) {
+  const holder = $("c-rosette");
+  holder.hidden = true;
+  if (!file) return;
+  const signature = await file.text().then((text) => JSON.parse(text).signature).catch(() => null);
+  if (!signature || file !== reference) return;
+  holder.hidden = false;
+  rosette(holder, signature);
 }
 
 function body() {
@@ -44,6 +59,7 @@ async function compare() {
   if ($("c-ref-error").textContent) return $("c-ref").focus();
   $("c-start").disabled = true;
   $("c-start").textContent = "Comparing";
+  $("c-form").classList.add("busy");
   try {
     result = await (await api("/api/check", { method: "POST", body: body() })).json();
     render();
@@ -52,6 +68,7 @@ async function compare() {
   } finally {
     $("c-start").disabled = false;
     $("c-start").textContent = "Compare";
+    $("c-form").classList.remove("busy");
   }
 }
 
@@ -86,6 +103,8 @@ function render() {
   $("c-result").hidden = false;
   $("c-verdict").focus({ preventScroll: true });
   $("c-result").scrollIntoView({ block: "start" });
+  arrive([...$("c-result").querySelector(".panel").children]);
+  if (!calm()) gsap.from("#c-regions .region", { scale: 2.2, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.12, delay: 0.2 });
 }
 
 export function startCheck() {

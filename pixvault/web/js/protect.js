@@ -1,4 +1,7 @@
 import { $, api, choices, chosen, dropTarget, el, facts, formData, icon, imageProblem, shared, tabs, verdict } from "./util.js";
+import { arrive, calm, faceIn, gsap, slider } from "./motion.js";
+import { rosette } from "./rosette.js";
+import { createEngraving } from "./engraving.js";
 
 const OUTCOMES = {
   hidden: ["good", "check", "No longer matches"],
@@ -16,6 +19,9 @@ let file = null;
 let urls = [];
 let job = null;
 let showView;
+let slide;
+let engraving;
+let ready = false;
 
 const url = (blob) => {
   const u = URL.createObjectURL(blob);
@@ -33,7 +39,7 @@ const show = (panel) => {
 const working = (on) => {
   $("p-work").hidden = !on;
   for (const id of ["p-empty", "p-lead", "p-points"]) $(id).hidden = on;
-  $("page-protect").classList.toggle("hero", !on);
+  $("page-protect").classList.toggle("idle", !on);
   $("page-protect").classList.toggle("working", on);
 };
 
@@ -46,7 +52,9 @@ function reset() {
   job = file = null;
   urls.forEach(URL.revokeObjectURL);
   urls = [];
+  engraving?.stop();
   working(false);
+  openProtect();
   $("p-file-error").textContent = "";
   $("p-file").focus();
 }
@@ -70,21 +78,29 @@ async function choose(next) {
   working(true);
   show("form");
   const mine = file;
+  if (!calm()) gsap.from("#p-photo", { scale: 0.94, opacity: 0, duration: 0.7, ease: "expo.out", clearProps: "transform,opacity" });
+  engraving ??= createEngraving($("p-engraving"));
+  engraving?.photo($("p-img")).then(() => mine === file && $("p-start").disabled && engraving.search());
   try {
     const seen = await (await api("/api/inspect", { method: "POST", body: formData({ file }) })).json();
-    if (mine === file) describe(seen);
+    if (mine !== file) return;
+    engraving?.stop();
+    describe(seen);
   } catch (error) {
     if (mine !== file) return;
+    engraving?.stop();
     $("p-found").replaceChildren();
     $("p-options").hidden = true;
     $("p-error").textContent = error.message;
   }
 }
 
+let boxes = [];
 function describe(seen) {
+  boxes = seen.faces;
   const limit = shared.status.max_faces;
   const many = seen.faces.length;
-  const boxes = seen.faces.map(([x1, y1, x2, y2], i) => {
+  const buttons = seen.faces.map(([x1, y1, x2, y2], i) => {
     const face = el("button", { type: "button", class: "face", "aria-pressed": String(i < limit), "aria-label": `Protect face ${i + 1}` });
     if (many > 1) face.append(el("span", {}, `Face ${i + 1}`));
     const place = (x, y, w, h) => Object.entries({ x, y, w, h }).forEach(([k, v]) => face.style.setProperty(`--${k}`, `${v * 100}%`));
@@ -103,7 +119,7 @@ function describe(seen) {
     });
     return face;
   });
-  $("p-faces").replaceChildren(...boxes);
+  $("p-faces").replaceChildren(...buttons);
   const title = many === 0 ? "No clear face found" : many === 1 ? "1 face found" : `${many} faces found`;
   const note = many === 0 ? "Try a photo where the face is larger, better lit, or facing the camera."
     : many === 1 ? "" : "Select a face on the photo to leave it out or put it back.";
@@ -123,10 +139,13 @@ const selected = () => [...$("p-faces").children].flatMap((f, i) => (f.getAttrib
 async function start(strength) {
   $("p-error").textContent = "";
   $("p-stage").textContent = "Starting";
-  $("p-bar").value = 0;
+  gsap.killTweensOf($("p-bar"));
+  progress(0);
   show("progress");
-  $("p-cancel").focus();
+  $("p-cancel").focus({ preventScroll: true });
+  if ($("p-work").getBoundingClientRect().top < 0) $("p-work").scrollIntoView({ block: "start" });
   const faces = selected();
+  engraving?.work(faces.map((i) => boxes[i]));
   try {
     const body = formData({ file, strength, method: $("p-method").value, faces: faces.join(",") });
     const first = await (await api("/api/protect", { method: "POST", body })).json();
@@ -138,13 +157,15 @@ async function start(strength) {
       const state = await (await api(`/api/jobs/${mine}`)).json();
       if (job !== mine) return;
       if ($("p-stage").textContent !== state.stage) $("p-stage").textContent = state.stage;
-      $("p-bar").value = state.progress;
+      gsap.to($("p-bar"), { value: state.progress, duration: calm() ? 0 : 0.5, ease: "none", overwrite: true, onUpdate: () => progress($("p-bar").value) });
+      engraving?.progress(state.progress);
       if (state.state === "failed") throw new Error(state.error);
       if (state.state === "done") return await finish(mine, state.result);
     }
   } catch (error) {
     drop(job);
     job = null;
+    engraving?.stop();
     show("form");
     $("p-error").textContent = error.message;
   }
@@ -164,7 +185,6 @@ async function finish(id, result) {
   $("p-before").src = $("p-img").src;
   $("p-change-img").src = url(change);
   showView("slider");
-  slide(50);
 
   const [tone, title, text] = VERDICTS[result.verdict];
   const strengths = shared.status.strengths;
@@ -189,6 +209,15 @@ async function finish(id, result) {
     ["Largest change", `${q.max_change} out of 255`],
   ]);
   show("done");
+  engraving?.stop();
+  gsap.killTweensOf($("p-bar"));
+  const signature = JSON.parse(await seal.text()).signature;
+  rosette($("p-rosette"), signature);
+  slide(50, 100);
+  if (!calm()) {
+    arrive([...$("p-done").children]);
+    gsap.from("#p-checks .meter i", { scaleX: 0, transformOrigin: "0 50%", duration: 1, ease: "expo.out", stagger: 0.12, delay: 0.25 });
+  }
   const heading = $("p-verdict").querySelector("h2");
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
@@ -207,26 +236,59 @@ function meter(check) {
     el("p", { class: "hint" }, `Similarity ${Math.max(0, score).toFixed(2)}. It says “same person” from ${check.threshold.toFixed(2)}. ${check.detail}`));
 }
 
-function slide(value) {
-  $("p-range").value = value;
-  $("p-slider").style.setProperty("--at", `${value}%`);
+function progress(value) {
+  $("p-bar").value = value;
+  $("p-percent").textContent = Math.round(value * 100);
+}
+
+/** Runs each time the page is shown: takes a photo handed over from the home page, or shows the engraved face. */
+export async function openProtect() {
+  if (!ready) return;
+  if (shared.photo) {
+    const photo = shared.photo;
+    shared.photo = null;
+    return choose(photo);
+  }
+  if ($("p-empty").hidden) return;
+  const face = await faceIn($("p-face"));
+  if (!face || $("page-protect").hidden) return;
+  gsap.killTweensOf(face.state);
+  Object.assign(face.state, { x: 0, y: 0.1, scale: 1.02, yaw: -0.22, pitch: 0, lines: 1, dark: 0, mesh: 0, sweep: -0.12, spread: 2.2, lamp: 0, leanX: 0, leanY: 0, lightX: -0.55, lightY: 0.5 });
+  if (calm()) return face.stop(), face.draw(0);
+  face.start();
+  gsap.from(face.state, { lines: 0, yaw: 0.5, duration: 1.4, ease: "power3.out" });
+}
+
+/** Dragging a photo over the target plays the cloak across the face. */
+function preview(on) {
+  faceIn($("p-face")).then((face) => {
+    if (face && !calm()) gsap.to(face.state, { sweep: on ? 1.12 : -0.12, mesh: on ? 0.8 : 0, dark: on ? 0.7 : 0, duration: on ? 1.2 : 0.5, overwrite: true });
+  });
 }
 
 export function startProtect() {
-  const { strengths, methods, models_ready: ready, download_mb: mb } = shared.status;
+  const { strengths, methods, models_ready: loaded, download_mb: mb } = shared.status;
   choices($("p-strengths"), "strength", strengths, "medium");
   $("p-method").replaceChildren(...methods.map((m) => el("option", { value: m.key }, m.name)));
   const note = () => ($("p-method-note").textContent = methods.find((m) => m.key === $("p-method").value).summary);
   $("p-method").addEventListener("change", note);
   note();
-  if (!ready) {
+  if (!loaded) {
     $("p-models").hidden = false;
     $("p-models").textContent = `The first photo takes longer: PixVault downloads its recognition models once (about ${mb} MB).`;
   }
 
   showView = tabs(document.querySelector("#p-compare .tabs"), { slider: $("p-slider"), change: $("p-change") });
   dropTarget($("p-drop"), choose);
-  $("p-range").addEventListener("input", (event) => slide(event.target.value));
+  slide = slider($("p-slider"));
+  const target = $("p-drop");
+  target.addEventListener("dragenter", () => preview(true));
+  for (const type of ["dragleave", "drop"]) target.addEventListener(type, (event) => (type === "drop" || !target.contains(event.relatedTarget)) && preview(false));
+  target.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" || calm()) return;
+    const box = target.getBoundingClientRect(), x = ((event.clientX - box.left) / box.width) * 2 - 1, y = 1 - ((event.clientY - box.top) / box.height) * 2;
+    faceIn($("p-face")).then((face) => face && gsap.to(face.state, { leanX: x * 0.4, leanY: -y * 0.16, lightX: x * 1.3, lightY: y + 0.2, duration: 0.8, overwrite: "auto" }));
+  });
   $("p-form").addEventListener("submit", (event) => {
     event.preventDefault();
     start(chosen("strength"));
@@ -234,6 +296,7 @@ export function startProtect() {
   $("p-cancel").addEventListener("click", () => {
     drop(job);
     job = null;
+    engraving?.stop();
     show("form");
     $("p-start").focus();
   });
@@ -243,4 +306,6 @@ export function startProtect() {
     if (pasted && !$("page-protect").hidden && $("p-progress").hidden) choose(pasted);
   });
   window.addEventListener("pagehide", () => drop(job));
+  ready = true;
+  if (!$("page-protect").hidden) openProtect();
 }

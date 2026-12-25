@@ -1,4 +1,5 @@
 import { $, api, choices, chosen, el, save, shared } from "./util.js";
+import { arrive } from "./motion.js";
 
 const FIELDS = ["name", "email", "platform", "links", "original", "confirmed"];
 
@@ -45,6 +46,7 @@ async function write() {
     $("t-result").hidden = false;
     $("t-result-title").focus({ preventScroll: true });
     $("t-result").scrollIntoView({ block: "start" });
+    arrive([...$("t-result").children]);
   } catch (error) {
     if (error.fields && Object.keys(error.fields).length) errors(error.fields);
     else $("t-error").textContent = error.message;

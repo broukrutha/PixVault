@@ -2,7 +2,7 @@
 
 PixVault helps people protect their photos from face recognition and deepfake tools, and helps them respond when a fake appears. It runs on your own computer.
 
-![A protected photo compared with its original, with the result from three face recognisers](docs/protect.jpg)
+![The home page: a face engraved in fine lines, with a light that shows the points software reads](docs/home.jpg)
 
 | Page | What it does |
 |---|---|
@@ -10,6 +10,12 @@ PixVault helps people protect their photos from face recognition and deepfake to
 | **Check a copy** | Compares a copy you found with your original or its seal, and marks what was edited. Re-saving, resizing and cropping do not count as editing. |
 | **Take down** | Writes a removal request with the details each rule asks for: India's IT Rules, the US TAKE IT DOWN Act, the EU Digital Services Act, or copyright. |
 | **How it works** | Measured results and limits, in plain words. |
+
+As you scroll, the cloak passes over the face. The portrait stays the same while the points behind it scatter. The bars are real numbers from a face recogniser, before and after protection.
+
+![The cloak passing over the engraved face, next to 512 numbers that are changing](docs/cloak.jpg)
+
+![A protected photo compared with its original, with the result from three face recognisers](docs/protect.jpg)
 
 ## Run it
 
@@ -123,13 +129,18 @@ pixvault/
   faces.py      face detection      report.py     evidence report
   models.py     model downloads     api.py        web server
   imaging.py    safe image reading  web/          the page (no build step)
+tools/          builds the engraved face
 tests/
 .claude/skills/ skills for Claude Code, including the one used for the design
 ```
 
 ## Credits and licences
 
-The interface was designed with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill (MIT). Fonts are Lexend and Source Sans 3 (SIL Open Font License). The test photo is a NASA portrait in the public domain.
+The interface was designed with the [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill (MIT). The font is Archivo (SIL Open Font License). The test photo is a NASA portrait in the public domain.
+
+Motion uses [GSAP](https://gsap.com), included in `pixvault/web/vendor` under its [standard licence](https://gsap.com/standard-license), which is free for sites and apps but not for tools that compete with Webflow. The engraved face is built from the generic face model in [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0). It is not a real person. The 3D drawing is PixVault's own WebGL code.
+
+The page respects the "reduce motion" setting, and shows a still picture where WebGL is not available.
 
 The recognition models come from [facenet-pytorch](https://github.com/timesler/facenet-pytorch) and [facexlib](https://github.com/xinntao/facexlib). They were trained on datasets with their own terms, so check those before any commercial use.
 
