@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["models: needs the face recognition weights (about 400 MB, downloaded once)", "browser: drives the page with Playwright"]
 
 [tool.ruff]
