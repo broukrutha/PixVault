@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PixVault</title>
+<meta name="description" content="Cloak faces, seal photos, find edits, and write removal requests.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1a0f91">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script defer src="vendor/gsap.min.js"></script>
+<script defer src="vendor/ScrollTrigger.min.js"></script>
+<script defer src="vendor/SplitText.min.js"></script>
+<script defer src="vendor/DrawSVGPlugin.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-9 9M17 14v5H5V7h5"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#/"><img src="logo.svg" alt="" width="34" height="34"><span>PixVault</span></a>
+  <nav aria-label="Main">
+    <a href="#/protect">Protect</a>
+    <a href="#/check">Check<span class="wide">&nbsp;a copy</span></a>
+    <a href="#/takedown">Take down</a>
+    <a href="#/how">How it works</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- Home -->
+<section id="page-home" aria-labelledby="h-home" hidden>
+  <div class="story" id="story">
+    <div class="scene" id="scene"><canvas id="face" aria-hidden="true"></canvas><div class="ring" id="ring" aria-hidden="true"><span>468 points</span></div></div>
+    <div class="chapter opening wrap">
+      <div class="copy">
+        <h1 id="h-home" tabindex="-1"><span>People</span> <span>see you.</span> <span>Software</span> <span>shouldn’t.</span></h1>
+        <p class="lead">PixVault changes a photo just enough that face recognition struggles to match it. Then it tests the result and shows you.</p>
+        <div class="actions"><a class="btn primary" href="#/protect">Protect a photo</a><a class="btn" href="#/check">Check a copy</a></div>
+      </div>
+      <p class="cue"><span class="mouse">Move across the face to see what software sees.</span><span class="touch">The light shows what software sees.</span></p>
+    </div>
+    <div class="chapter wrap" id="ch-numbers">
+      <div class="copy">
+        <h2>To software, your face is 512 numbers.</h2>
+        <p>Recognition software measures a face and boils it down to a list. Two photos with similar lists are called the same person. Search tools use that list to find you, and many face-swap tools use it to copy you.</p>
+        <canvas class="numbers" id="s-numbers" role="img" aria-label="512 short bars, one for each number in the list"></canvas>
+        <p class="hint">This is the real list for the NASA portrait below, from a recogniser called InsightFace.</p>
+      </div>
+    </div>
+    <div class="chapter right wrap" id="ch-cloak">
+      <div class="copy">
+        <h2>PixVault moves the numbers.</h2>
+        <p>It adjusts brightness inside the face, a little at a time, until the recognisers it works against stop agreeing that it’s you. The location and camera details hidden in the file go too.</p>
+        <canvas class="numbers" id="s-numbers-after" role="img" aria-label="The same 512 bars, now changed"></canvas>
+        <p class="hint">The same list after protecting that portrait at Maximum.</p>
+      </div>
+    </div>
+    <div class="chapter wrap" id="ch-same">
+      <div class="copy">
+        <h2>You still look like you.</h2>
+        <p>To a person, it’s the same portrait. The measurements behind it no longer line up.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block stage-block" id="demo">
+    <div class="wrap demo">
+      <div class="demo-copy">
+        <h2 data-split>See it on a real photo.</h2>
+        <p>Pick a strength, then drag across the picture. Each version was really made by PixVault. The score comes from InsightFace, which PixVault never works against, so it’s an outside test.</p>
+        <fieldset class="steps"><legend>Strength</legend><div id="d-strengths"></div></fieldset>
+        <div class="score">
+          <output id="d-score" aria-live="off">0.00</output>
+          <div><p id="d-says" role="status"></p>
+          <div class="meter tall" id="d-meter" aria-hidden="true"><i></i><b></b></div>
+          <p class="hint">Similarity to the original. InsightFace says “same person” from 0.30.</p></div>
+        </div>
+      </div>
+      <figure class="photo slider" id="d-slider">
+        <img id="d-after" src="demo/medium.jpg" alt="The portrait after protection" width="512" height="512" loading="lazy"><img class="before" src="demo/original.jpg" alt="NASA portrait before protection" width="512" height="512" loading="lazy">
+        <span class="tag left" aria-hidden="true">Before</span><span class="tag right" aria-hidden="true">After</span>
+        <span class="divider" aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Show more of the original or the protected portrait">
+      </figure>
+    </div>
+  </div>
+
+  <div class="block paper on-paper" id="tools">
+    <div class="wrap"><h2 data-split>Before you post, and after someone else does.</h2></div>
+    <a class="tool" href="#/protect"><span class="wrap"><strong>Protect</strong><span>Cloak every face, strip the hidden details, and see which recognisers still match.</span><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></span></a>
+    <a class="tool" href="#/check"><span class="wrap"><strong>Check</strong><span>Compare a copy you found with your original, and see exactly where it was edited.</span><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></span></a>
+    <a class="tool" href="#/takedown"><span class="wrap"><strong>Take down</strong><span>Turn that into a removal request, worded for the law that fits.</span><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></span></a>
+  </div>
+
+  <div class="block uv-block" id="seals">
+    <div class="wrap seals">
+      <div class="rosette big" id="h-rosette" aria-hidden="true"></div>
+      <div><h2 data-split>Every protected photo gets a seal.</h2>
+      <p>A seal is a small signed file that only you keep. If an edited copy turns up, PixVault compares the two and marks where the picture changed.</p>
+      <p>Its pattern is drawn from the signature inside, like the fine lines on a banknote. A different seal draws a different pattern.</p></div>
+    </div>
+  </div>
+
+  <div class="block coral" id="limits">
+    <div class="wrap limits">
+      <div><h2 data-split>It’s not magic. Here’s the test.</h2>
+      <p>We protected <span data-bench="count">5</span> portraits and showed them to two recognisers PixVault never works against. Filled means the software still matched the person.</p>
+      <p><a href="#/how">What PixVault can’t do</a></p></div>
+      <div id="h-dots"></div>
+    </div>
+  </div>
+
+  <div class="block stage-block closing">
+    <div class="wrap">
+      <h2 data-split>Start with one photo.</h2>
+      <label class="drop wide-drop" id="h-drop"><input type="file" accept="image/jpeg,image/png,image/webp"><span class="bracket" aria-hidden="true"></span><span class="drop-text"><strong class="btn primary">Choose a photo</strong><span class="mouse">or drop one anywhere on this page</span></span></label>
+      <p class="field-error" id="h-file-error" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Protect -->
+<section id="page-protect" class="page idle" aria-labelledby="h-protect" hidden>
+<div class="wrap">
+  <div class="intro">
+    <h1 id="h-protect" tabindex="-1">Protect a photo before you post it</h1>
+    <p class="lead" id="p-lead">PixVault makes small changes to each face so that recognition and face-swap tools have a harder time using it.</p>
+  </div>
+
+  <div id="p-empty">
+    <label class="drop" id="p-drop">
+      <input type="file" id="p-file" accept="image/jpeg,image/png,image/webp">
+      <span class="bracket" aria-hidden="true"></span>
+      <span class="drop-face" id="p-face" aria-hidden="true"></span>
+      <span class="drop-text"><strong class="btn primary">Choose a photo</strong><span class="mouse">or drop one here, or paste it</span><span class="hint">JPG, PNG or WebP, up to <span data-max-mb>25</span> MB</span></span>
+    </label>
+    <p class="field-error" id="p-file-error" role="alert"></p>
+    <p class="hint" id="p-models" hidden></p>
+  </div>
+  <ul class="points" id="p-points">
+    <li>Each photo is tested against three recognisers, and you see the result.</li>
+    <li>The location and camera details hidden in the file are removed.</li>
+    <li>You get a seal that shows what was changed if an edited copy turns up.</li>
+  </ul>
+
+  <div id="p-work" class="split" hidden>
+    <div class="stage">
+      <figure class="photo" id="p-photo"><img id="p-img" alt="The photo you chose"><canvas id="p-engraving" aria-hidden="true" hidden></canvas><div id="p-faces" class="faces"></div></figure>
+      <div id="p-compare" hidden>
+        <div class="tabs" role="group" aria-label="What to show">
+          <button type="button" aria-pressed="true" data-view="slider">Before and after</button>
+          <button type="button" aria-pressed="false" data-view="change">Changes, 10 times stronger</button>
+        </div>
+        <figure class="photo slider" id="p-slider">
+          <img id="p-after" alt="Protected photo"><img id="p-before" class="before" alt="Original photo">
+          <span class="tag left" aria-hidden="true">Before</span><span class="tag right" aria-hidden="true">After</span>
+          <span class="divider" aria-hidden="true"></span>
+          <input type="range" id="p-range" min="0" max="100" value="50" aria-label="Show more of the original or the protected photo">
+        </figure>
+        <figure class="photo" id="p-change" hidden><img id="p-change-img" alt="Map of what changed: black means no change"><figcaption>Black means no change. The real changes are ten times fainter than this.</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="panel on-paper">
+      <form id="p-form" novalidate>
+        <div role="status" id="p-found"></div>
+        <div id="p-meta"></div>
+        <div id="p-options">
+          <fieldset>
+            <legend>Strength</legend>
+            <div class="choices" id="p-strengths"></div>
+          </fieldset>
+          <details class="more">
+            <summary>Method</summary>
+            <label for="p-method">How the changes are chosen</label>
+            <select id="p-method"></select>
+            <p class="hint" id="p-method-note"></p>
+          </details>
+        </div>
+        <p class="field-error" id="p-error" role="alert"></p>
+        <div class="actions"><button class="btn primary" id="p-start">Protect photo</button><button type="button" class="btn" data-reset>Choose another</button></div>
+      </form>
+
+      <div id="p-progress" hidden>
+        <p class="percent" aria-hidden="true"><span id="p-percent">0</span>%</p>
+        <p class="found" id="p-stage" role="status">Starting</p>
+        <progress id="p-bar" max="1" value="0" aria-labelledby="p-stage"></progress>
+        <p class="hint">This takes about 15 to 40 seconds for each face on most computers.</p>
+        <div class="actions"><button type="button" class="btn" id="p-cancel">Cancel</button></div>
+      </div>
+
+      <div id="p-done" hidden>
+        <div id="p-verdict"></div>
+        <div id="p-checks"></div>
+        <div class="actions stack">
+          <a class="btn primary" id="p-save" download="protected.png"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Save photo</a>
+          <a class="btn" id="p-seal" download="protected.png.seal.json"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Save seal</a>
+        </div>
+        <div class="seal-row"><div class="rosette" id="p-rosette" aria-hidden="true"></div><div><h3>Your seal</h3><p class="hint">This pattern is drawn from its signature.</p></div></div>
+        <p class="hint">Keep the seal private. If an edited copy turns up, it shows what was changed. It holds a tiny grey copy of each face, so only share it with people who may see the photo.</p>
+        <p class="hint">Need a smaller file? <a id="p-save-jpg" download="protected.jpg">Save as JPG</a>.</p>
+        <details class="more"><summary>Image quality</summary><dl class="facts" id="p-quality"></dl></details>
+        <div class="actions"><button type="button" class="btn" id="p-stronger" hidden>Try a stronger setting</button><button type="button" class="btn" data-reset>Protect another photo</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Check -->
+<section id="page-check" class="page" aria-labelledby="h-check" hidden>
+<div class="wrap">
+  <div class="intro">
+    <h1 id="h-check" tabindex="-1">Check a copy you found</h1>
+    <p class="lead">See whether a copy of your photo was edited, and where. Re-saving, resizing and cropping are not counted as editing.</p>
+  </div>
+  <form id="c-form" novalidate>
+    <div class="pair">
+      <div>
+        <label class="drop small" id="c-copy-drop"><input type="file" id="c-copy" accept="image/jpeg,image/png,image/webp" aria-describedby="c-copy-error"><span class="bracket" aria-hidden="true"></span>
+          <span class="drop-text"><strong>The copy you found</strong><span class="chosen">Choose or drop a photo</span></span><img alt="" hidden></label>
+        <p class="field-error" id="c-copy-error" role="alert"></p>
+      </div>
+      <div>
+        <label class="drop small" id="c-ref-drop"><input type="file" id="c-ref" accept="image/jpeg,image/png,image/webp,.json,.sha256" aria-describedby="c-ref-error"><span class="bracket" aria-hidden="true"></span>
+          <span class="drop-text"><strong>Your original, or its seal file</strong><span class="chosen">Choose or drop a file</span></span><img alt="" hidden><span class="rosette" id="c-rosette" aria-hidden="true" hidden></span></label>
+        <p class="field-error" id="c-ref-error" role="alert"></p>
+      </div>
+    </div>
+    <details class="more">
+      <summary>More options</summary>
+      <div class="pair">
+        <div><label for="c-digest">Pixel hash, instead of an original</label><input type="text" id="c-digest" autocomplete="off" spellcheck="false"><p class="hint">64 characters. A plain hash can only confirm an exact copy.</p></div>
+        <div><label for="c-threshold">Ignore pixel changes smaller than <output id="c-threshold-out" for="c-threshold">5</output> out of 255</label><input type="range" id="c-threshold" min="0" max="60" value="5"><p class="hint">Only affects the pixel map and pixel count.</p></div>
+      </div>
+    </details>
+    <p class="field-error" id="c-error" role="alert"></p>
+    <div class="actions"><button class="btn primary" id="c-start">Compare</button></div>
+  </form>
+  <div id="c-result" class="split result" hidden>
+    <div class="stage">
+      <div class="tabs" role="group" aria-label="What to show" id="c-tabs" hidden>
+        <button type="button" aria-pressed="true" data-view="marked">Marked copy</button>
+        <button type="button" aria-pressed="false" data-view="pixels">Pixel changes</button>
+      </div>
+      <figure class="photo" id="c-marked"><img id="c-img" alt="The copy being checked"><div id="c-regions" class="faces"></div></figure>
+      <figure class="photo" id="c-pixels" hidden><img id="c-map" alt="Map of changed pixels"><figcaption>Blue pixels got darker, orange pixels got brighter.</figcaption></figure>
+    </div>
+    <div class="panel on-paper">
+      <div id="c-verdict" tabindex="-1"></div>
+      <dl class="facts" id="c-facts"></dl>
+      <div class="actions stack"><button type="button" class="btn primary" id="c-takedown">Write a removal request</button><button type="button" class="btn" id="c-report"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Save evidence report</button></div>
+      <p class="hint">The report is one file you can open in any browser, print, or attach to a complaint.</p>
+      <p class="field-error" id="c-report-error" role="alert"></p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Take down -->
+<section id="page-takedown" class="page paper on-paper" aria-labelledby="h-takedown" hidden>
+<div class="wrap">
+  <div class="intro">
+    <h1 id="h-takedown" tabindex="-1">Get a fake or stolen image removed</h1>
+    <p class="lead">Fill this in and PixVault writes a request with the details each rule asks for. You read it and send it yourself.</p>
+  </div>
+  <div class="split form-split">
+  <aside class="urgent" aria-labelledby="h-urgent">
+    <h2 id="h-urgent">If the image is sexual or intimate, start here</h2>
+    <ul>
+      <li><strong>You were under 18 in it:</strong> <a href="https://takeitdown.ncmec.org/" rel="noreferrer noopener" target="_blank">Take It Down<svg class="icon" aria-label="opens in a new tab" role="img"><use href="#i-out"/></svg></a> is a free service that can stop it spreading. Do not send or upload the image anywhere, including here.</li>
+      <li><strong>You are 18 or over:</strong> <a href="https://stopncii.org/" rel="noreferrer noopener" target="_blank">StopNCII<svg class="icon" aria-label="opens in a new tab" role="img"><use href="#i-out"/></svg></a> blocks matching copies on major platforms. The image stays on your device.</li>
+      <li><strong>In India:</strong> report at <a href="https://cybercrime.gov.in/" rel="noreferrer noopener" target="_blank">cybercrime.gov.in<svg class="icon" aria-label="opens in a new tab" role="img"><use href="#i-out"/></svg></a> or call <a href="tel:1930">1930</a>.</li>
+    </ul>
+  </aside>
+    <form id="t-form" novalidate>
+      <div id="t-summary" class="summary" role="alert" tabindex="-1" hidden></div>
+      <fieldset id="t-route-field"><legend>Which rule fits?</legend><div class="choices tall" id="t-routes"></div><p class="field-error" id="t-route-error"></p></fieldset>
+      <div class="pair">
+        <div><label for="t-name">Your full name</label><input id="t-name" autocomplete="name" aria-describedby="t-name-error"><p class="field-error" id="t-name-error"></p></div>
+        <div><label for="t-email">Your email</label><input id="t-email" type="email" autocomplete="email" aria-describedby="t-email-error"><p class="field-error" id="t-email-error"></p></div>
+      </div>
+      <div><label for="t-platform">Site or app hosting the image</label><input id="t-platform" autocomplete="off" aria-describedby="t-platform-error"><p class="field-error" id="t-platform-error"></p></div>
+      <div><label for="t-links">Link to each post or image, one per line</label><textarea id="t-links" rows="3" spellcheck="false" aria-describedby="t-links-error"></textarea><p class="field-error" id="t-links-error"></p></div>
+      <div><label for="t-original">Where your original is, or what it shows <span class="optional" id="t-original-optional">(optional)</span></label><input id="t-original" autocomplete="off" aria-describedby="t-original-error"><p class="field-error" id="t-original-error"></p></div>
+      <div><label for="t-details">Anything else they should know <span class="optional">(optional)</span></label><textarea id="t-details" rows="3"></textarea></div>
+      <div><label for="t-representing">If you are writing for someone else, their name <span class="optional">(optional)</span></label><input id="t-representing" autocomplete="off"></div>
+      <div id="t-findings" class="attached" hidden><label class="tick"><input type="checkbox" id="t-findings-on" checked><span>Include the comparison result</span></label><ul></ul></div>
+      <div><label class="tick"><input type="checkbox" id="t-confirmed" aria-describedby="t-confirmed-error"><span>What I have written is true to the best of my knowledge.</span></label><p class="field-error" id="t-confirmed-error"></p></div>
+      <p class="field-error" id="t-error" role="alert"></p>
+      <div class="actions"><button class="btn primary" id="t-start">Write the request</button></div>
+      <p class="hint">This is a draft to help you, not legal advice. Nothing you type here is sent to the platform.</p>
+    </form>
+  </div>
+  <div class="split result" id="t-result" hidden>
+    <div class="stage">
+      <h2 id="t-result-title" tabindex="-1">Your request</h2>
+      <label for="t-text" class="hint">Read it through. You can edit it here.</label>
+      <textarea id="t-text" rows="20"></textarea>
+    </div>
+    <div class="panel on-paper">
+      <dl class="facts"><div><dt>Time limit</dt><dd id="t-deadline"></dd></div><div><dt>What to do next</dt><dd id="t-next"></dd></div></dl>
+      <div class="actions"><button type="button" class="btn primary" id="t-copy">Copy text</button><button type="button" class="btn" id="t-save">Save as file</button></div>
+      <p class="hint" id="t-copied" role="status"></p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- How -->
+<section id="page-how" class="page paper on-paper" aria-labelledby="h-how" hidden>
+<div class="wrap">
+  <div class="intro">
+    <h1 id="h-how" tabindex="-1">How it works, and where it stops</h1>
+    <p class="lead">Cloaking lowers the odds that software can use your face. It is not a guarantee, and this page says why.</p>
+  </div>
+  <div class="prose">
+    <h2>What we measured</h2>
+    <p>We protected <span data-bench="count"></span> portraits and showed them to two recognisers that PixVault never works against. Each protected photo was compared with its own original, after the kind of JPEG compression that apps apply. That is the easiest match a recogniser can get, so this is a hard test.</p>
+    <div id="h-bench"></div>
+    <h2>What it cannot do</h2>
+    <ul>
+      <li><strong>It cannot stop every tool.</strong> New recognisers can be trained to see through cloaks, and people have done it in research. A photo you post today can be tested against tomorrow's software.</li>
+      <li><strong>It does not protect photos that are already online.</strong> If clear photos of you are public, tools can use those instead.</li>
+      <li><strong>It cannot hide you from people.</strong> You will still look like yourself.</li>
+      <li><strong>Heavy editing weakens it.</strong> Strong blur, noise removal or AI upscaling can undo part of the change.</li>
+    </ul>
+    <h2>What happens to your photo</h2>
+    <ol>
+      <li><strong>Find faces.</strong> Every clear face is found, up to <span data-max-faces>6</span>. You choose which to protect.</li>
+      <li><strong>Cloak.</strong> Two recognisers are used as opponents. PixVault adjusts brightness in the face until they stop matching it, while simulating the resizing and compression that apps apply.</li>
+      <li><strong>Test.</strong> A third recogniser, never used in the step above, checks the result. If it still matches, PixVault says so.</li>
+      <li><strong>Seal.</strong> A small signed file records what the photo looked like. It holds a tiny blurred version of the photo and a 64 by 64 pixel grey version of each face, so share it only with people who may see the photo.</li>
+    </ol>
+    <h2>What a check can prove</h2>
+    <p>A comparison shows whether and where a copy differs from your original. It does not show who changed it or whether AI was used. The signature shows a seal was not altered since it was made on a computer holding that key. The date inside is that computer's own clock, not a trusted timestamp.</p>
+    <h2>Methods</h2>
+    <dl class="facts" id="h-methods"></dl>
+    <p class="hint">These are PixVault's own versions of ideas from the Fawkes, LowKey, Ulixes and AMT-GAN papers, not the authors' code.</p>
+  </div>
+</div>
+</section>
+</main>
+
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<footer><p class="micro" aria-hidden="true"></p><div class="wrap foot"><p data-privacy></p><p data-version></p></div></footer>
+<noscript><p class="wrap">PixVault needs JavaScript.</p></noscript>
+</body>
+</html>
